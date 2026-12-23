@@ -112,6 +112,27 @@ The two `page.html` files in this repository are now the master versions. Their 
 - **HYG is share-alike.** The star tables adapted from it are offered under CC BY-SA 4.0.
 - The sample photographs in both versions were made for the pieces. They show no real people, and the life they belong to is invented.
 
+## India atlas
+
+The copy in this repository is not the master. The atlas is its own project, `~/Projects/india-atlas`, and is still being added to. To update it, make the change there, run `python3 build.py`, and copy the same files again:
+
+| From `~/Projects/india-atlas/` | To |
+| --- | --- |
+| `dist/web/page.html` | `src/demos/india-atlas/page.html` |
+| everything in `dist/web/files/` | `public/india-atlas/` |
+| `web/preview.jpg` | `public/india-atlas/preview.jpg` |
+| `web/still.jpg` | `src/demos/india-atlas/still.jpg` |
+
+Empty `public/india-atlas/` first, so that removed pictures don't stay published. Use this web build, not the single file, which fails `npm run verify`. Then check the numbers and credits in `src/data/demos.ts` against the build's output and the atlas's `PROGRESS.md`.
+
+| What | Source and licence |
+| --- | --- |
+| 147 pictures | Wikimedia Commons (132) and iNaturalist (15): CC0, public domain, CC BY and CC BY-SA. Each is credited in the atlas under Image credits |
+| Pictures in `still.jpg` | Rhinoceros by Pranav Nath and Himalayan monal by Pratap Gurung, CC BY-SA 4.0. Cannonball flower by Karthik Easvur, CC BY-SA 3.0. All cropped. `preview.jpg` uses the rhinoceros |
+| Map | Adapted from [a Commons map](https://commons.wikimedia.org/wiki/File:States_and_UTs_of_India_(labelled_-_en).svg) by Saravask and KCVelaga, CC BY-SA 4.0 |
+| Records and names | Each cites its source in the atlas |
+| Type | Fraunces, DM Sans and Noto, SIL Open Font License 1.1 |
+
 ## Build for another address
 
 The defaults are `https://atharvapatil.xyz` and `/`. Two variables override them:
