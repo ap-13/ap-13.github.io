@@ -1,0 +1,700 @@
+---
+// The top of the homepage: a colour survey picture with a round lens that shows
+// the single-filter frames underneath, then a strip with the portrait and bio.
+import { site } from '../config/site';
+import { href } from '../lib/url';
+import Portrait from './Portrait.astro';
+import sky1400 from '../assets/sky/sky-1400.webp';
+import sky2400 from '../assets/sky/sky-2400.webp';
+import blue1400 from '../assets/sky/blue-1400.webp';
+import blue2400 from '../assets/sky/blue-2400.webp';
+import infrared1400 from '../assets/sky/infrared-1400.webp';
+import infrared2400 from '../assets/sky/infrared-2400.webp';
+---
+
+<section class="hero" aria-label="Introduction" data-sky-lens>
+  <div class="sky">
+    <img
+      class="frame picture"
+      src={sky2400.src}
+      srcset={`${sky1400.src} 1400w, ${sky2400.src} 2400w`}
+      sizes="(max-width: 760px) max(112vw, min(103.6svh, 936px)), max(100vw, 1138px)"
+      width="2400"
+      height="1350"
+      fetchpriority="high"
+      draggable="false"
+      alt="Blue reflection nebulae either side of an orange, dust-reddened star cluster, in a crowded star field."
+    />
+    <button type="button" class="lens needs-lens" aria-label="Lens. Arrow keys move it, Enter switches between blue light and near-infrared.">
+      <span class="glass">
+        <img class="frame" data-small={blue1400.src} data-large={blue2400.src} alt="" draggable="false" decoding="sync" />
+        <img class="frame infrared" data-small={infrared1400.src} data-large={infrared2400.src} alt="" draggable="false" decoding="sync" />
+      </span>
+    </button>
+  </div>
+  <div class="shade"></div>
+  <div class="bar">
+    <div class="caption">
+      {/* All four share one grid cell, so a longer line never moves the page. */}
+      <p class="showing needs-lens">
+        <span data-showing="blue near">Blue light. Dust hides the cluster.</span>
+        <span data-showing="infrared near" hidden>Near-infrared. The cluster shows through.</span>
+        <span data-showing="blue" hidden>Blue light, Pan-STARRS g band</span>
+        <span data-showing="infrared" hidden>Near-infrared, Pan-STARRS y band</span>
+      </p>
+      <p class="place">NGC 2170 and Mon R2 in Monoceros. <span class="position needs-lens">06h 07m 45.9s, −06° 22′ 44″</span></p>
+    </div>
+    <div class="controls needs-lens">
+      <button type="button" data-control="switch">Switch filter</button>
+      <button type="button" data-control="blink" aria-pressed="false">Blink</button>
+      <button type="button" data-control="grey" aria-pressed="false">Raw grey</button>
+    </div>
+  </div>
+  <div class="words">
+    <h1>{site.name}</h1>
+    <p class="han" lang="zh-Hant-TW">{site.chineseName}</p>
+    <p class="opening-line">I write software to measure starlight in crowded, dusty parts of the Milky Way.</p>
+    <p class="links">
+      <a href={href('/resume/')}>Résumé</a>
+      <a href={`mailto:${site.email}`}>Email</a>
+      <a href={site.github}>GitHub</a>
+      <a href={site.linkedin}>LinkedIn</a>
+    </p>
+  </div>
+</section>
+<section class="strip" aria-label="About me and the picture">
+  <Portrait />
+  <div class="about">
+    <p>I’m an astrophysics PhD candidate at National Central University in Taiwan. I also work on machine learning for audio and statistical tests of trading signals.</p>
+    <p>{site.openTo}</p>
+  </div>
+  <p class="credit">The picture combines three Pan-STARRS filters: <i>g</i>, <i>i</i> and <i>y</i>. The lens shows single filters, with black dots where the detector saturated. This is public survey data, separate from my PhD observations. North is up and east is left.</p>
+</section>
+
+<script>
+  type Point = readonly [x: number, y: number];
+
+  /** Positions are pixels in the 2400 × 1350 frame, from its top-left corner. */
+  const FRAME: Point = [2400, 1350];
+  const CLUSTER: Point = [885, 765];
+  const BLINK = 1300;
+
+  const DEGREE = Math.PI / 180;
+  const PIXEL = (1.1333333 / 3600) * DEGREE;
+  const two = (n: number) => String(Math.floor(n)).padStart(2, '0');
+
+  /** J2000 position of a frame pixel. The frames are a tangent-plane projection, north up. */
+  function position([x, y]: Point): string {
+    const xi = -(x + 2564.78) * PIXEL;
+    const eta = -(y + 441.95) * PIXEL;
+    const dec0 = -6 * DEGREE;
+    const q = Math.cos(dec0) - eta * Math.sin(dec0);
+    const ra = 93.0337067 + Math.atan2(xi, q) / DEGREE;
+    const dec = Math.atan2(Math.sin(dec0) + eta * Math.cos(dec0), Math.hypot(xi, q)) / DEGREE;
+    const tenths = Math.round((ra / 15) * 36000);
+    const arcsec = Math.round(Math.abs(dec) * 3600);
+    return (
+      `${two(tenths / 36000)}h ${two((tenths / 600) % 60)}m ${two((tenths / 10) % 60)}.${tenths % 10}s, ` +
+      `${dec < 0 ? '−' : '+'}${two(arcsec / 3600)}° ${two((arcsec / 60) % 60)}′ ${two(arcsec % 60)}″`
+    );
+  }
+
+  const loaded = (image: HTMLImageElement) =>
+    new Promise<void>((resolve, reject) => {
+      if (image.complete && image.naturalWidth > 0) return resolve();
+      image.addEventListener('load', () => resolve(), { once: true });
+      image.addEventListener('error', reject, { once: true });
+    });
+
+  const hero = document.querySelector<HTMLElement>('[data-sky-lens]')!;
+  const sky = hero.querySelector<HTMLElement>('.sky')!;
+  const picture = hero.querySelector<HTMLImageElement>('.picture')!;
+  const lens = hero.querySelector<HTMLButtonElement>('.lens')!;
+
+  /** The picture comes first, then both frames, and only then the lens. */
+  async function load() {
+    await loaded(picture);
+    const size = matchMedia('(max-width: 760px)').matches ? 'small' : 'large';
+    await Promise.all(
+      [...lens.querySelectorAll('img')].map((frame) => {
+        frame.src = frame.dataset[size]!;
+        return frame.decode();
+      }),
+    );
+  }
+
+  function start() {
+    const showing = [...hero.querySelectorAll<HTMLElement>('[data-showing]')];
+    const readout = hero.querySelector<HTMLElement>('.position')!;
+    const control = (name: string) => hero.querySelector<HTMLButtonElement>(`[data-control='${name}']`)!;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Where the lens is, where it is going, and the gap it still has to close.
+    let at = CLUSTER;
+    let target = CLUSTER;
+    let gap: Point = [0, 0];
+    let since = 0;
+    let span = 0;
+    let request = 0;
+
+    let infrared = false;
+    let blinking = false;
+    let onScreen = true;
+    let timer = 0;
+
+    function caption() {
+      const near = Math.hypot(at[0] - CLUSTER[0], at[1] - CLUSTER[1]) < 130;
+      const now = (infrared ? 'infrared' : 'blue') + (near ? ' near' : '');
+      for (const line of showing) line.hidden = line.dataset['showing'] !== now;
+    }
+
+    function draw(now: number) {
+      const left = span > 0 ? (1 - Math.min(1, Math.max(0, now - since) / span)) ** 4 : 0;
+      at = [target[0] + gap[0] * left, target[1] + gap[1] * left];
+      sky.style.setProperty('--at-x', at[0].toFixed(2));
+      sky.style.setProperty('--at-y', at[1].toFixed(2));
+      readout.textContent = position(at);
+      caption();
+      request = left > 0 ? requestAnimationFrame(draw) : 0;
+    }
+
+    /** Move to a point, kept inside the visible part of the frame. A glide closes the gap over some milliseconds. */
+    function move(to: Point, glide?: number) {
+      const box = sky.getBoundingClientRect();
+      const frame = picture.getBoundingClientRect();
+      const scale = frame.width / FRAME[0];
+      const within = (value: number, from: number, length: number, limit: number) =>
+        Math.min(limit, (from + length) / scale, Math.max(0, from / scale, value));
+      target = [
+        within(to[0], box.left - frame.left, box.width, FRAME[0]),
+        within(to[1], box.top - frame.top, box.height, FRAME[1]),
+      ];
+      if (glide !== undefined) {
+        gap = [at[0] - target[0], at[1] - target[1]];
+        since = performance.now();
+        span = calm.matches ? 0 : glide;
+      }
+      cancelAnimationFrame(request);
+      draw(performance.now());
+    }
+
+    /** The frame pixel under a point on the screen. */
+    function under(x: number, y: number): Point {
+      const frame = picture.getBoundingClientRect();
+      const scale = frame.width / FRAME[0];
+      return [(x - frame.left) / scale, (y - frame.top) / scale];
+    }
+
+    function show(band: boolean) {
+      infrared = band;
+      lens.classList.toggle('infrared', infrared);
+      caption();
+    }
+
+    function keepTime() {
+      clearInterval(timer);
+      if (blinking && onScreen && !document.hidden) timer = window.setInterval(() => show(!infrared), BLINK);
+    }
+
+    function blink(on: boolean) {
+      blinking = on;
+      control('blink').setAttribute('aria-pressed', String(on));
+      keepTime();
+    }
+
+    function switchFilter() {
+      blink(false);
+      show(!infrared);
+    }
+
+    // Mouse: follow the pointer, and go home when it is over something else.
+    let following = false;
+    function rest() {
+      if (!following) return;
+      following = false;
+      move(CLUSTER, 500);
+    }
+    hero.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      // On narrow screens the hero continues below the sky.
+      const below = event.clientY > sky.getBoundingClientRect().bottom;
+      if (below || (event.target as Element).closest('.bar > *, a')) return rest();
+      move(under(event.clientX, event.clientY), following ? undefined : 180);
+      following = true;
+    });
+    hero.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') rest();
+    });
+
+    // Touch: drag from wherever the finger landed. A few pixels of slack tell a tap from a drag.
+    let drag: { id: number; x: number; y: number; from: Point; moved: boolean } | undefined;
+    let dragged = false;
+    lens.addEventListener('pointerdown', (event) => {
+      if (!event.isPrimary) return;
+      dragged = false;
+      if (event.pointerType === 'mouse') return;
+      lens.setPointerCapture(event.pointerId);
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, from: at, moved: false };
+    });
+    lens.addEventListener('pointermove', (event) => {
+      if (drag?.id !== event.pointerId) return;
+      if (!drag.moved) {
+        if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) <= 6) return;
+        drag = { ...drag, x: event.clientX, y: event.clientY, from: at, moved: true };
+        dragged = true;
+        move(at, 0);
+      }
+      const [x0, y0] = under(drag.x, drag.y);
+      const [x, y] = under(event.clientX, event.clientY);
+      move([drag.from[0] + x - x0, drag.from[1] + y - y0]);
+    });
+    for (const type of ['pointerup', 'pointercancel'] as const) {
+      lens.addEventListener(type, (event) => {
+        if (drag?.id === event.pointerId) drag = undefined;
+      });
+    }
+
+    lens.addEventListener('click', (event) => {
+      // Some browsers send a click at the end of a drag. Key presses have no detail.
+      if (dragged && event.detail > 0) return;
+      switchFilter();
+    });
+    lens.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      const steps: Record<string, Point> = {
+        ArrowLeft: [-24, 0],
+        ArrowRight: [24, 0],
+        ArrowUp: [0, -24],
+        ArrowDown: [0, 24],
+      };
+      const step = steps[event.key];
+      if (!step) return;
+      event.preventDefault();
+      move([target[0] + step[0], target[1] + step[1]], 140);
+    });
+
+    control('switch').addEventListener('click', switchFilter);
+    control('blink').addEventListener('click', () => blink(!blinking));
+    control('grey').addEventListener('click', (event) => {
+      const grey = lens.classList.toggle('grey');
+      (event.currentTarget as Element).setAttribute('aria-pressed', String(grey));
+    });
+
+    document.addEventListener('visibilitychange', keepTime);
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry!.isIntersecting;
+      keepTime();
+    }).observe(hero);
+    calm.addEventListener('change', () => {
+      if (calm.matches) blink(false);
+    });
+    // A resize crops the frame differently, so bring the lens back into view.
+    new ResizeObserver(() => move(target)).observe(sky);
+
+    hero.classList.add('ready');
+    blink(!calm.matches);
+  }
+
+  // Without the frames there is no lens, and the page looks as it does without JavaScript.
+  load().then(start, () => hero.classList.add('no-lens'));
+</script>
+
+<style is:global>
+  /* The shared header, laid over the sky. Only the homepage loads these rules. */
+  @media screen {
+    /* Makes 100cqw the page width without its scrollbar, which 100vw includes. */
+    html:has(> body.home) {
+      container-type: inline-size;
+    }
+    body.home {
+      --inset: clamp(var(--edge), 4vw, 3.5rem);
+      /* Dims the stars directly behind the letters, and nothing else. */
+      --halo: 0 0 2px #0a0e16, 0 0 4px #0a0e16, 0 0 8px #0a0e16, 0 0 14px #0a0e16;
+    }
+    body.home .masthead {
+      position: absolute;
+      z-index: 1;
+      inset: 0 0 auto;
+      padding-inline: var(--inset);
+      border: 0;
+      color-scheme: dark;
+      color: #f4f3ec;
+      text-shadow: var(--halo);
+    }
+    body.home .site-name {
+      justify-self: start;
+    }
+    body.home .skip {
+      z-index: 2;
+    }
+  }
+</style>
+
+<style>
+  @media screen {
+    .hero {
+      --night: #0a0e16;
+      --gold: #ffe2a4;
+      position: relative;
+      isolation: isolate;
+      width: 100cqw;
+      margin-inline: calc(50% - 50cqw);
+      height: min(100svh, 56.25vw);
+      min-height: 640px;
+      overflow: hidden;
+      background: var(--night);
+      color: #f4f3ec;
+      color-scheme: dark;
+      font-size: 1.125rem;
+      line-height: 1.5;
+      word-spacing: normal;
+    }
+    .hero :focus-visible {
+      outline-color: #ffd98a;
+      outline-offset: 3px;
+    }
+
+    /* The frame covers the sky and keeps the cluster left of the text. The
+       picture and the lens frames share these numbers, so they stay in register. */
+    .sky {
+      --zoom: 1;
+      --cluster-x: 0.42;
+      --cluster-y: 0.5;
+      --screen-x: 42cqw;
+      --at-x: 885;
+      --at-y: 765;
+      --w: calc(max(100cqw, 100cqh * 16 / 9) * var(--zoom));
+      --h: calc(var(--w) * 9 / 16);
+      --x: min(0px, max(100cqw - var(--w), var(--screen-x) - var(--w) * var(--cluster-x)));
+      --y: min(0px, max(100cqh - var(--h), 50cqh - var(--h) * var(--cluster-y)));
+      --lens-x: calc(var(--w) * var(--at-x) / 2400);
+      --lens-y: calc(var(--h) * var(--at-y) / 1350);
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      container-type: size;
+    }
+    .frame {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: var(--w);
+      height: var(--h);
+      max-width: none;
+      user-select: none;
+      pointer-events: none;
+    }
+    .picture {
+      translate: var(--x) var(--y);
+    }
+
+    .lens {
+      --d: clamp(168px, 17vw, 250px);
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: var(--d);
+      height: var(--d);
+      translate: calc(var(--x) + var(--lens-x) - var(--d) / 2) calc(var(--y) + var(--lens-y) - var(--d) / 2);
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #000;
+      box-shadow:
+        0 0 0 1.5px var(--gold),
+        0 0 0 7px #0a0e1666;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+    .lens:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 5px;
+    }
+    .lens::after {
+      content: '';
+      position: absolute;
+      inset: -13px;
+      pointer-events: none;
+      --tick: linear-gradient(var(--gold), var(--gold)) no-repeat;
+      background:
+        var(--tick) left / 20px 1.5px,
+        var(--tick) right / 20px 1.5px,
+        var(--tick) top / 1.5px 20px,
+        var(--tick) bottom / 1.5px 20px;
+    }
+    .glass {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 50%;
+    }
+    .glass .frame {
+      translate: calc(var(--d) / 2 - var(--lens-x)) calc(var(--d) / 2 - var(--lens-y));
+    }
+    .glass .infrared {
+      opacity: 0;
+    }
+    .lens.infrared .infrared {
+      opacity: 1;
+    }
+    .lens.grey .glass {
+      filter: grayscale(1);
+    }
+
+    .shade {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent 50%, #0a0e16b8 74%, #0a0e16cc),
+        linear-gradient(0deg, #0a0e16e0, transparent 17%),
+        linear-gradient(180deg, #0a0e16a6, transparent 90px);
+    }
+    .caption,
+    .words {
+      text-shadow: var(--halo);
+    }
+
+    /* Everything that means nothing without the lens. */
+    .needs-lens {
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 300ms;
+    }
+    .ready .needs-lens {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .bar {
+      position: absolute;
+      inset: auto 0 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px 40px;
+      padding: 0 var(--inset) 20px;
+      font-size: 1rem;
+      line-height: 1.35;
+      pointer-events: none;
+    }
+    .bar > * {
+      pointer-events: auto;
+    }
+    .showing {
+      display: grid;
+      align-items: end;
+      font-size: 1.1875rem;
+      font-weight: 600;
+    }
+    .showing span {
+      display: block;
+      grid-area: 1 / 1;
+    }
+    .showing [hidden] {
+      visibility: hidden;
+    }
+    .place {
+      color: #d2d1cc;
+    }
+    .position {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .controls {
+      display: flex;
+      flex: none;
+      gap: 8px;
+    }
+    .controls button {
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid #ffffff70;
+      border-radius: 3px;
+      background: #0a0e1699;
+      color: inherit;
+    }
+    @media (hover: hover) {
+      .controls button:hover {
+        background: #26324a;
+      }
+    }
+    .controls [aria-pressed='true'],
+    .controls [aria-pressed='true']:hover {
+      border-color: var(--gold);
+      background: var(--gold);
+      color: #151000;
+    }
+
+    .words {
+      position: absolute;
+      top: 50%;
+      right: var(--inset);
+      left: 59%;
+      translate: 0 -54%;
+      pointer-events: none;
+    }
+    h1 {
+      font: 500 clamp(2.875rem, 6.1vw, 6rem) / 0.95 var(--sans);
+      letter-spacing: -0.035em;
+    }
+    .han {
+      margin: 0.7em 0 1.5em;
+      font-family: var(--han);
+      font-size: 1.1875rem;
+      letter-spacing: 0.16em;
+      color: #d2d1cc;
+    }
+    .opening-line {
+      max-width: 21em;
+      font-size: clamp(1.3125rem, 1.85vw, 1.75rem);
+      line-height: 1.28;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px clamp(16px, 1.8vw, 26px);
+      margin-top: 22px;
+      font-weight: 500;
+    }
+    .links a {
+      padding-block: 8px;
+      text-decoration-color: currentColor;
+      text-underline-offset: 0.22em;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 760px) {
+      .hero {
+        --picture: min(52svh, 470px);
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        min-height: 0;
+      }
+      .sky {
+        --zoom: 1.12;
+        --cluster-x: 0.39;
+        --cluster-y: 0.52;
+        --screen-x: 50cqw;
+        position: relative;
+        inset: auto;
+        flex: none;
+        height: var(--picture);
+      }
+      .shade {
+        inset: 0 0 auto;
+        height: calc(var(--picture) + 1px);
+        background: linear-gradient(0deg, var(--night), transparent 14%, transparent 82%, #0a0e16b0);
+      }
+      .bar {
+        position: relative;
+        flex-direction: column;
+        align-items: stretch;
+        margin-top: 4px;
+        padding-bottom: 0;
+      }
+      /* The longest line fits on one row, down to 320px. */
+      .showing {
+        font-size: min(1.1875rem, 4.8vw);
+      }
+      .controls button {
+        flex: 1;
+        padding: 0 6px;
+        white-space: nowrap;
+      }
+      .words {
+        position: relative;
+        inset: auto;
+        translate: none;
+        padding: 26px var(--inset) 34px;
+      }
+      .han {
+        margin: 0.4em 0 0.9em;
+      }
+      .links {
+        column-gap: min(26px, 6vw);
+      }
+    }
+
+    :global(html:not(.js)) .needs-lens,
+    .no-lens .needs-lens {
+      display: none;
+    }
+  }
+
+  .strip {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: clamp(22px, 4vw, 60px);
+    align-items: start;
+    margin-bottom: 26px;
+    padding-block: clamp(44px, 6vw, 84px) clamp(40px, 5vw, 70px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .strip :global(.portrait) {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 3px;
+  }
+  .about {
+    font-size: clamp(1.25rem, 1.7vw, 1.5rem);
+    line-height: 1.4;
+  }
+  .about p + p {
+    margin-top: 0.8em;
+  }
+  .credit {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  @media (max-width: 760px) {
+    .strip {
+      grid-template-columns: 96px minmax(0, 1fr);
+    }
+    .credit {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .lens,
+    .controls [aria-pressed='true'] {
+      forced-color-adjust: none;
+    }
+  }
+
+  /* On paper: the name and the words, in black. */
+  @media print {
+    .sky,
+    .shade,
+    .bar,
+    .links,
+    .credit {
+      display: none;
+    }
+    h1 {
+      font-family: var(--sans);
+      font-weight: 500;
+    }
+    .han {
+      font-family: var(--han);
+    }
+    .opening-line {
+      margin-top: 3mm;
+      font-size: var(--text-intro);
+    }
+    .strip {
+      grid-template-columns: 25mm minmax(0, 1fr);
+      gap: 6mm;
+      margin-bottom: 6mm;
+      padding-block: 6mm;
+    }
+    .about {
+      font-size: var(--text);
+    }
+  }
+</style>

@@ -60,6 +60,15 @@ The chart is a catalogue plot. It illustrates the sky around Orion independently
 - `sessions` uses test macro F1 for P05 from the [HuBERT logistic regression notebook](https://github.com/julianrosen/erdos_dl_recanvo_project/blob/6b6842bce7813b8f19308e1a5afef7e6b4f827ee/model_validation/hubert_logistic/hubert_logistic.ipynb). The separate historical accuracy comparison in the article and résumé comes from the original portfolio.
 - `blend` uses two illustrative Gaussians in arbitrary units. `betas` uses all 28 non-empty values from the 2019-10-01 row of the [team XLB file](https://github.com/ap-13/seeking-thunder/blob/7b10fc429c3a03511c193b6ded27a486a16fda8b/data/XLB_betas_per_day.csv), stored in `src/data/xlb.json`. `timeline` follows [Kumar et al., section 5.1](https://arxiv.org/pdf/2206.13535#page=9).
 
+## Sky lens
+
+The homepage opens on a colour picture of NGC 2170 and Mon R2. A round lens shows the single-filter frames underneath and blinks between blue light and near-infrared. This is public Pan-STARRS1 survey data, separate from the doctoral survey.
+
+- `src/components/SkyLens.astro` holds all of it: the markup, styles and script, the opening line and links, and the strip with the portrait, bio and picture credit. It also lays the shared header over the sky, with rules that apply only to `body.home`.
+- `src/assets/sky/` holds the colour picture and the two lens frames, each 2400 and 1400 pixels wide. All three share one 2400 × 1350 pixel grid, so the lens stays in register. The lens appears once both frames have loaded. Without JavaScript, the picture and text stand alone.
+- The position readout converts a pixel in that grid to J2000 with a tangent-plane projection. Its constants belong to this crop, so they change if the crop does.
+- `scripts/make-sky.py` rebuilds the images from 12 public survey files, about 800 MB. The commands are at the top of the script. Run it in a folder outside the repository, then copy the WebP files in. Nothing downloads them during a build or at runtime.
+
 ## Build for another address
 
 The defaults are `https://atharvapatil.xyz` and `/`. Two variables override them:

@@ -1,6 +1,5 @@
 ---
-import Finder from '../components/Finder.astro';
-import Portrait from '../components/Portrait.astro';
+import SkyLens from '../components/SkyLens.astro';
 import Base from '../layouts/Base.astro';
 import ContactLinks from '../components/ContactLinks.astro';
 import ProjectList from '../components/ProjectList.astro';
@@ -11,24 +10,7 @@ import { href } from '../lib/url';
 const featured = (await getProjects()).filter(({ data }) => data.featured);
 ---
 <Base description={site.description} path="/">
-  <section class="intro" aria-label="Introduction">
-    <div>
-      <div class="identity">
-        <Portrait />
-        <div><h1>{site.name}</h1><span lang="zh-Hant-TW" class="other-name">{site.chineseName}</span></div>
-      </div>
-      <p class="opening">I write software to measure starlight in crowded, dusty parts of the Milky Way.</p>
-      <p class="bio">I’m an astrophysics PhD candidate at National Central University in Taiwan.<span class="fields"> I also work on machine learning for audio and statistical tests of trading signals.</span></p>
-      <p class="availability">{site.openTo}</p>
-      <div class="go">
-        <a href={href('/resume/')}>Résumé <span aria-hidden="true">→</span></a>
-        <a href={`mailto:${site.email}`}>Email</a>
-        <a href={site.github}>GitHub</a>
-        <a href={site.linkedin}>LinkedIn</a>
-      </div>
-    </div>
-    <Finder linkToResearch />
-  </section>
+  <SkyLens />
   <section aria-labelledby="selected">
     <div class="section-title">
       <h2 id="selected">Selected work</h2>
