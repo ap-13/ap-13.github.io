@@ -13,6 +13,7 @@ const { hasNotebook, isHome } = Astro.props;
 const items = [
   { label: 'Work', path: '/work/' },
   { label: 'Research', path: '/research/' },
+  { label: 'Demos', path: '/demos/' },
   ...(hasNotebook ? [{ label: 'Notebook', path: '/notebook/' }] : []),
   { label: 'About', path: '/about/' },
   ...(!isHome ? [{ label: 'Résumé', path: '/resume/' }] : []),

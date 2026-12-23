@@ -1,6 +1,6 @@
 # atharvapatil.xyz
 
-Personal website of Atharva Patil. A static [Astro](https://astro.build) site with Markdown content, hand-written CSS and very little JavaScript. It makes no third-party requests.
+Personal website of Atharva Patil. A static [Astro](https://astro.build) site with Markdown content, hand-written CSS and very little JavaScript, apart from the self-contained pieces in Demos. It makes no third-party requests.
 
 ## Run it
 
@@ -31,6 +31,7 @@ If a preview server is left running in the background, `npx astro preview stop` 
 | Notebook entries | `src/content/notebook/` |
 | Publications, posters and talks | `src/data/outputs.ts` |
 | Books | `src/data/books.ts` |
+| Demos | `src/data/demos.ts`, `src/demos/` |
 | Research, About and résumé text | `src/pages/` |
 | Colours, type and spacing | the tokens at the top of `src/styles/global.css` |
 
@@ -43,6 +44,12 @@ Drafts stay out of the website, but not out of Git. If the repository is public,
 **Project.** Add a Markdown file to `src/content/projects/`, using an existing one as a guide. `order` sets its position, and `featured: true` puts it on Home. To give one sentence more room, wrap it in `<p class="key">…</p>`. In Markdown, link to other pages with relative paths, such as `../../research/`.
 
 **Headshot.** Put the image in `src/assets/portrait/`, then set `portrait: { file: 'name.jpg', alt: 'A short description' }` in `src/config/site.ts`. It is resized during the build.
+
+**Demo.** A demo needs a page, an image and an entry.
+
+1. **Page.** Put a complete, self-contained HTML document at `src/demos/<name>/page.html`. It is served at `/<name>/`, outside the site's layout, and nested folders work too. The build replaces two tokens and changes nothing else: `%PAGE%` becomes the page's absolute address and `%BASE%` the site's base path, both with a trailing slash. Use `%BASE%` for the link back to the site. The page needs its own title, description, canonical link and a single `h1`, which `npm run verify` checks.
+2. **Image.** Put a wide still, about 1800 × 860, beside it as `still.jpg`. Phones show the middle of it. If the page has a link preview at `%PAGE%preview.jpg`, put that file at `public/<name>/preview.jpg`. The build stops if it is missing.
+3. **Entry.** Add it to `src/data/demos.ts`. The Demos page shows entries in that order. `other` links to another version of the same piece, and `credits` lists data sources and licences.
 
 **Book.** Add an entry to `src/data/books.ts`. The shelf appears on About.
 
@@ -68,6 +75,40 @@ The homepage opens on a colour picture of NGC 2170 and Mon R2. A round lens show
 - `src/assets/sky/` holds the colour picture and the two lens frames, each 2400 and 1400 pixels wide. All three share one 2400 × 1350 pixel grid, so the lens stays in register. The lens appears once both frames have loaded. Without JavaScript, the picture and text stand alone.
 - The position readout converts a pixel in that grid to J2000 with a tangent-plane projection. Its constants belong to this crop, so they change if the crop does.
 - `scripts/make-sky.py` rebuilds the images from 12 public survey files, about 800 MB. The commands are at the top of the script. Run it in a folder outside the repository, then copy the WebP files in. Nothing downloads them during a build or at runtime.
+
+## AFTERLIGHT data credits
+
+The two versions were built from the same brief by two Claude models, Sonnet (`/afterlight/`) and Opus (`/afterlight/gaia/`). Their data, fonts and code are embedded in each `page.html`. The Demos page shows a short form of these credits, so keep the two in step.
+
+**First version, `src/demos/afterlight/`.** 73 featured systems.
+
+| What | Source and licence |
+| --- | --- |
+| Star positions | AT-HYG and HYG catalogues, David Nash, CC BY-SA 4.0, adapted. They draw on Gaia DR3 (ESA, Gaia DPAC), Hipparcos and nearby-star catalogues |
+| Parallax of Alpha Centauri | Akeson et al. (2021) |
+| Planets, Moon and Sun | JPL Solar System Dynamics elements, Astronomical Almanac formulae |
+| Earth images | NASA Blue Marble and Black Marble |
+| Place names | GeoNames, CC BY 4.0, adapted |
+| Rendering | three.js, MIT |
+| Type | Newsreader, Instrument Sans and DM Mono, SIL Open Font License 1.1 |
+
+**Second version, `src/demos/afterlight/gaia/`.** 84 featured systems.
+
+| What | Source and licence |
+| --- | --- |
+| Positions and distances of 32 systems, and the Milky Way | Gaia DR3. Credit: ESA, Gaia DPAC. CC BY-NC 3.0 IGO |
+| Positions and distances of 51 systems, and the position of Alpha Centauri | Hipparcos, new reduction, van Leeuwen (2007). Credit: ESA. CC BY-NC 3.0 IGO |
+| Parallax of Alpha Centauri | Akeson et al. (2021) |
+| 18,813 background stars, and the brightness and colour of most featured stars | HYG 4.1, David Nash, CC BY-SA 4.0, adapted |
+| Cities | GeoNames, through all-the-cities 3.1.0, CC BY 4.0, adapted |
+| Earth by day and night | NASA, through three-globe 2.45.7. The package does not state the origin of its images |
+| Planets and Moon | JPL approximate elements (E. M. Standish), Astronomical Almanac low-precision Moon series |
+| Rendering and video files | three.js 0.186.1 and mp4-muxer 5.2.2, MIT |
+| Type | Newsreader, Familjen Grotesk and Nothing You Could Do, SIL Open Font License 1.1 |
+
+- **ESA's data in the second version is for non-commercial use.** ESA asks for authorisation (data.licences@esa.int) before any use that brings financial gain, directly or indirectly. That could include selling prints or a monetised film. The featured table mixes ESA positions with HYG values, so the same condition covers it.
+- **HYG is share-alike.** The star tables adapted from it are offered under CC BY-SA 4.0.
+- The sample photographs in both versions were made for the pieces. They show no real people, and the life they belong to is invented.
 
 ## Build for another address
 

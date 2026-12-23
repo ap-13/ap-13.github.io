@@ -1,0 +1,24 @@
+---
+// Serves every src/demos/<name>/page.html at /<name>/. Each one is a complete
+// document with its own type and styles, so it doesn't use the Base layout.
+// Only its own addresses are filled in here.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import type { GetStaticPaths } from 'astro';
+import { absolute, href } from '../../lib/url';
+
+export const getStaticPaths = (() =>
+  readdirSync('./src/demos', { recursive: true, encoding: 'utf8' })
+    .map((file) => file.replaceAll('\\', '/'))
+    .filter((file) => file.endsWith('/page.html'))
+    .map((file) => ({ params: { demo: file.replace('/page.html', '') } }))) satisfies GetStaticPaths;
+
+const { demo } = Astro.params;
+const source = readFileSync(`./src/demos/${demo}/page.html`, 'utf8');
+
+// Nothing else would notice a missing link preview.
+if (source.includes('%PAGE%preview.jpg') && !existsSync(`./public/${demo}/preview.jpg`))
+  throw new Error(`The page for /${demo}/ needs public/${demo}/preview.jpg`);
+
+const page = source.replaceAll('%PAGE%', absolute(`/${demo}/`, Astro.site)).replaceAll('%BASE%', href('/'));
+---
+<Fragment set:html={page} />
