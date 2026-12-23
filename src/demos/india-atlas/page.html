@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>India: an atlas of state symbols</title>
+<script>
+// Light or dark: the visitor's choice on the website if there is one, otherwise the system setting.
+const systemDark=matchMedia('(prefers-color-scheme: dark)');
+function setTheme(){let t;try{t=localStorage.getItem('theme')}catch{}document.documentElement.classList.toggle('dark',t=='dark'||(t!='light'&&systemDark.matches))}
+setTheme()
+</script>
 
 <meta name="description" content="Explore the animals, birds, flowers, trees and other symbols of India’s 28 states and 8 union territories, on a map, with sources for every record.">
 <link rel="canonical" href="%PAGE%">
@@ -15,7 +21,7 @@
 <meta property="og:image" content="%PAGE%preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A map of India beside photographs of state animals, birds and flowers.">
+<meta property="og:image:alt" content="A map of India with Assam picked out in orange, beside a photograph of its state animal, the greater one-horned rhinoceros.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="%BASE%india-atlas/atlas.css">
 </head>

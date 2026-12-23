@@ -46,7 +46,7 @@ export const demos: Demo[] = [
     year: 2026,
     line: 'The animals, birds, flowers and trees that stand for each state.',
     about:
-      'Choose a state or union territory on the map to see its symbols, or pick a category, such as birds or trees, and search it by name, in English or in many of India’s own scripts. It has 296 records, each with its sources, and 147 pictures. This is an early version, and I’m still adding to it.',
+      'Choose a state or union territory on the map to see its symbols, or search for one by name, in English or in many of India’s own scripts. It has 296 records, each with its sources, and 147 pictures. This is an early version, and I’m still adding to it.',
     image: indiaAtlas,
     alt: 'A map of India with Assam picked out in orange, beside photographs of a Himalayan monal, a cannonball flower and a one-horned rhinoceros.',
     credits: [
