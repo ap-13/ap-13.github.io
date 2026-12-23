@@ -1,0 +1,60 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getVisibleNotes, longDate } from '../../lib/content';
+import { href } from '../../lib/url';
+
+// The index and every entry come from this one route. With nothing published
+// it returns no paths, so /notebook/ doesn't exist at all.
+export const getStaticPaths = (async () => {
+  const notes = await getVisibleNotes();
+  if (notes.length === 0) return [];
+  return [
+    { params: { slug: undefined }, props: { note: undefined, notes } },
+    ...notes.map((note) => ({ params: { slug: note.id }, props: { note, notes } })),
+  ];
+}) satisfies GetStaticPaths;
+
+const { note, notes } = Astro.props;
+const Content = note ? (await render(note)).Content : undefined;
+---
+
+{note && Content ? (
+  <Base title={note.data.title} description={note.data.description} path={`/notebook/${note.id}/`} type="article">
+    <article>
+      <div class="page-title columns">
+        <p class="field">
+          <span>{note.data.kind}{note.data.draft && ' (draft)'}</span>
+          <span class="context">
+            <time datetime={note.data.date.toISOString().slice(0, 10)}>{longDate(note.data.date)}</time>
+            {note.data.updated && <>, updated <time datetime={note.data.updated.toISOString().slice(0, 10)}>{longDate(note.data.updated)}</time></>}
+          </span>
+        </p>
+        <div class="body">
+          <h1>{note.data.title}</h1>
+          <p class="standfirst">{note.data.description}</p>
+        </div>
+      </div>
+      <div class="prose reading columns"><Content /></div>
+    </article>
+  </Base>
+) : (
+  <Base title="Notebook" description="Essays, experiments, collections and notes by Atharva Patil." path="/notebook/">
+    <div class="page-title columns"><h1 class="body">Notebook</h1></div>
+    <ul class="projects">
+      {notes.map(({ id, data }) => (
+        <li class="project columns">
+          <p class="field">
+            <span>{data.kind}{data.draft && ' (draft)'}</span>
+            <time class="context" datetime={data.date.toISOString().slice(0, 10)}>{longDate(data.date)}</time>
+          </p>
+          <div class="body">
+            <h2 class="title"><a href={href(`/notebook/${id}/`)}>{data.title}</a></h2>
+            <p class="part">{data.description}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </Base>
+)}

@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectList from '../../components/ProjectList.astro';
+import { getProjects } from '../../lib/content';
+
+const projects = await getProjects();
+---
+
+<Base
+  title="Work"
+  description="Projects in machine learning, astrophysics, statistics and telescope engineering, with the question behind each and the part I played."
+  path="/work/"
+>
+  <div class="page-title columns"><h1 class="body">Work</h1></div>
+  <ProjectList projects={projects} lead="question" heading="h2" />
+</Base>

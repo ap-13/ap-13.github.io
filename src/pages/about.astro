@@ -1,0 +1,49 @@
+---
+import Portrait from '../components/Portrait.astro';
+import Base from '../layouts/Base.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import { site } from '../config/site';
+import { books } from '../data/books';
+import { href } from '../lib/url';
+
+---
+
+<Base
+  title="About"
+  description="I grew up in Mumbai, studied at IISER Pune and moved to Taiwan for a PhD in astrophysics."
+  path="/about/"
+>
+  <div class="page-title columns">
+    <div class="body">
+      <h1>{site.name} <span class="other-name" lang="zh-Hant-TW">{site.chineseName}</span></h1>
+      <p class="standfirst">I grew up in Mumbai, studied at IISER Pune and moved to Taiwan for a PhD in astrophysics at National Central University.</p>
+    </div>
+    <Portrait />
+  </div>
+
+  <div class="prose columns">
+    <h2>Work</h2>
+    <p>In a crowded star field, I want to know how much of the light in a measurement came from the star next door. I write the software that processes those observations. Away from astronomy, I’ve worked with <a href={href('/work/')}>voice recordings and financial data</a>.</p>
+
+    <h2>Elsewhere</h2>
+    <p>Outside work, I read about Taiwan and cook Maharashtrian food.</p>
+
+    {books.length > 0 && (
+      <>
+        <h2>Bookshelf</h2>
+        <ul class="plain">
+          {books.map((book) => (
+            <li>
+              {book.url ? <a href={book.url}><cite>{book.title}</cite></a> : <cite>{book.title}</cite>}, {book.author}
+              {book.note && <span class="context">{book.note}</span>}
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+
+    <h2>Contact</h2>
+    <p>{site.openTo}</p>
+    <ContactLinks full />
+  </div>
+</Base>

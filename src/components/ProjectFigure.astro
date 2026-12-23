@@ -1,0 +1,219 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import xlb from '../data/xlb.json';
+type Props = { kind: CollectionEntry<'projects'>['data']['figure']; detail?: boolean };
+const { kind, detail = false } = Astro.props;
+const scores = [
+  { label: 'Held-out sessions', value: 0.3471 },
+  { label: 'Shared sessions', value: 0.6736 },
+];
+const betas = Object.entries(xlb).sort((a, b) => a[1] - b[1]);
+const cutoff = Math.ceil(betas.length * 0.1);
+const phases = [
+  ['Jun 2018', 'First light'],
+  ['Feb 2019', 'Semi-automated'],
+  ['Sep 2021', 'Automated'],
+];
+const profile = (a: number, b: number) =>
+  Array.from({ length: 161 }, (_, i) => {
+    const x = i * 2;
+    const y = 89 - a * Math.exp(-(((x - 132) / 38) ** 2)) - b * Math.exp(-(((x - 190) / 38) ** 2));
+    return (i ? 'L' : 'M') + x + ' ' + y.toFixed(2);
+  }).join(' ');
+---
+{kind && (
+  <figure class:list={['plot', {detail}]}>
+    {kind === 'sessions' && <>
+      <figcaption>Macro F1 · ReCANVo, participant P05</figcaption>
+      <div class="scores">
+        <div class="axis" aria-hidden="true">{['0','0.25','0.5','0.75','1'].map(v=><span>{v}</span>)}</div>
+        <div class="range" style={`left:${scores[0]!.value*100}%;right:${100-scores[1]!.value*100}%`}></div>
+        {scores.map(s=>
+          <div class="dot" style={`left:${s.value*100}%`}><span>{s.label} <b>{s.value.toFixed(4)}</b></span></div>
+        )}
+      </div>
+      {detail && <p>HuBERT with logistic regression. Test clips from recording sessions also used in training scored higher than clips from entirely separate sessions. <a href="https://github.com/julianrosen/erdos_dl_recanvo_project/blob/6b6842bce7813b8f19308e1a5afef7e6b4f827ee/model_validation/hubert_logistic/hubert_logistic.ipynb">Team notebook</a></p>}
+    </>}
+    {kind === 'blend' && <>
+      <figcaption>Overlapping starlight · schematic</figcaption>
+      <svg viewBox="0 0 320 112" role="img" aria-label="Two nearby stars with overlapping light profiles produce one broad peak with a shoulder.">
+        <g fill="none" stroke="currentColor">
+          <path d="M0 89H320 M132 89V9 M190 89V35" opacity=".3"/>
+          <path d={profile(77,49)+'V89H0Z'} stroke="var(--accent)" stroke-width="2" fill="var(--wash)"/>
+          <path d={profile(77,0)+profile(0,49)} stroke-dasharray="4 3"/>
+        </g>
+        <g text-anchor="middle" font-size="13" fill="currentColor">
+          <text x="132" y="105">Star A</text><text x="190" y="105">Star B</text>
+        </g>
+      </svg>
+      {detail && <p>Brightness along a line through two stars. The dashed curves represent each star’s contribution. The solid curve shows their sum, the profile a detector would record. Both stars are modelled here with Gaussian curves.</p>}
+    </>}
+    {kind === 'betas' && <>
+      <figcaption>XLB · stock betas on 1 October 2019</figcaption>
+      <svg viewBox="0 0 320 112" role="img" aria-label="28 estimated betas range from 0.14 to 1.45. Three estimates fall in the bottom decile.">
+        {[0,.5,1,1.5].map(t=><g>
+          <path d={`M${10+t*200} 6v80`} stroke="currentColor" opacity=".24" />
+          <text x={10+t*200} y="104" fill="currentColor" text-anchor="middle" font-size="13">{t}</text>
+        </g>)}
+        {betas.map(([ticker,v],i)=>
+          <circle cx={10+200*v} cy={82-i*2.6} r={i<cutoff?4:2.8} fill={i<cutoff?'var(--accent)':'var(--muted)'}>
+            <title>{ticker} · {v.toFixed(3)}</title>
+          </circle>
+        )}
+      </svg>
+      {detail && <p>Each dot is a stock, ordered by beta from bottom to top. The three lowest estimates belong to NEM, AMCR and BALL. This snapshot illustrates the selection rule. <a href="https://github.com/ap-13/seeking-thunder/blob/7b10fc429c3a03511c193b6ded27a486a16fda8b/data/XLB_betas_per_day.csv">Daily estimates</a></p>}
+      {detail && <details>
+        <summary>All 28 estimates</summary>
+        <table>
+          <caption>XLB on 1 October 2019</caption>
+          <thead><tr><th>Stock</th><th>Beta</th></tr></thead>
+          <tbody>{betas.map(([ticker,v]) => <tr><th>{ticker}</th><td>{v.toFixed(3)}</td></tr>)}</tbody>
+        </table>
+      </details>}
+    </>}
+    {kind === 'timeline' && <>
+      <figcaption>GROWTH-India · observing modes</figcaption>
+      <ol>{phases.map(([date,phase]) => <li><span>{date}</span>{phase}</li>)}</ol>
+      {detail && <p>I worked on the drivers and integration in 2018. The later milestones describe the observatory team’s work. <a href="https://arxiv.org/pdf/2206.13535#page=9">Kumar et al., §5.1</a></p>}
+    </>}
+  </figure>
+)}
+<style>
+  .plot {
+    margin: 0;
+    color: var(--ink);
+    width: 100%;
+    min-width: 0;
+    align-self: center;
+  }
+  figcaption {
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+  svg {
+    width: 100%;
+    display: block;
+    margin-top: 0.25rem;
+  }
+  .detail {
+    margin-block: 1.75rem 0;
+    border-block: 1px solid var(--rule);
+    padding: 1.4rem 0;
+  }
+  .detail svg {
+    max-width: 25rem;
+    margin: 1rem auto;
+  }
+  .detail p {
+    font-size: 1rem;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-top: 1rem;
+  }
+  .scores {
+    position: relative;
+    margin: 0 0.6rem;
+    height: 8rem;
+  }
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 6.6rem;
+    font: 0.75rem var(--mono);
+    color: var(--muted);
+  }
+  .axis span {
+    width: 0;
+    display: flex;
+    justify-content: center;
+  }
+  .axis span::before {
+    position: absolute;
+    content: '';
+    top: 1rem;
+    height: 5.2rem;
+    width: 1px;
+    background: var(--rule);
+  }
+  .range {
+    position: absolute;
+    top: 3.55rem;
+    height: 2px;
+    background: var(--accent);
+  }
+  .dot {
+    position: absolute;
+    top: calc(3.55rem + 1px);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    translate: -50% -50%;
+    background: var(--accent);
+    border: 2px solid var(--accent);
+  }
+  .range + .dot {
+    background: var(--paper);
+  }
+  .dot span {
+    position: absolute;
+    top: 0.91rem;
+    width: max-content;
+    left: 50%;
+    translate: -50%;
+    font-size: 0.9rem;
+    background: var(--paper);
+    padding-inline: 0.25rem;
+  }
+  .dot:last-child span {
+    top: auto;
+    bottom: 0.91rem;
+  }
+  .dot b {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    margin-left: 0.25rem;
+  }
+  ol {
+    display: flex;
+    justify-content: space-between;
+    padding: 0;
+    list-style: none;
+    margin: 1rem 0;
+    font-size: 0.96rem;
+    position: relative;
+  }
+  ol::before {
+    content: '';
+    position: absolute;
+    top: 2rem;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--muted);
+  }
+  li {
+    text-align: center;
+  }
+  li span {
+    display: block;
+    font-size: 0.9rem;
+    line-height: 1.5rem;
+    color: var(--muted);
+  }
+  li span::after {
+    content: '';
+    position: relative;
+    display: block;
+    width: 10px;
+    height: 10px;
+    margin: calc(0.5rem - 5px) auto 0.55rem;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  @media (max-width: 24rem) {
+    ol,
+    .dot span {
+      font-size: 0.81rem;
+    }
+  }
+</style>

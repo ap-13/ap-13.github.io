@@ -1,0 +1,76 @@
+---
+import { catalogueURL, targets } from '../data/sky';
+import Finder from '../components/Finder.astro';
+import Base from '../layouts/Base.astro';
+import { outputs, type Output } from '../data/outputs';
+import { href } from '../lib/url';
+
+const groups: { type: Output['type']; heading: string }[] = [
+  { type: 'publication', heading: 'Publications' },
+  { type: 'poster', heading: 'Posters' },
+  { type: 'talk', heading: 'Talks' },
+];
+
+const lists = groups
+  .map((group) => ({
+    ...group,
+    items: outputs.filter(({ type }) => type === group.type).sort((a, b) => b.year - a.year),
+  }))
+  .filter(({ items }) => items.length > 0);
+---
+
+<Base
+  title="Research"
+  description="Why it is hard to measure the brightness and colour of stars in the plane of the Milky Way, and how u-band photometry helps."
+  path="/research/"
+>
+  <div class="page-title columns">
+    <div class="body">
+      <h1>Research</h1>
+      <p class="standfirst">I measure starlight in the plane of the Milky Way, where the stars are crowded and the view is dusty.</p>
+    </div>
+  </div>
+  <div class="prose columns">
+    <h2>A crowded view</h2>
+    <p>We live inside the disc of our galaxy. Look along it, and stars pile up behind one another in the bright band that crosses the night sky. In an image, neighbours blur together. Some of the light from one star is easily credited to the next, and then the brightness of both comes out wrong.</p>
+
+    <h2 id="chart">Reading the chart</h2>
+    <div>
+      <Finder />
+      <p>Each grid interval spans 4° in right ascension or declination. North is up and east is left. The stars come from the XHIP catalogue, separate from my PhD observations. Larger symbols mark brighter stars. A smaller magnitude means more light reaches us.</p>
+      <details>
+        <summary>Coordinates and chart credits</summary>
+        <table>
+          <caption>J2000 positions in degrees</caption>
+          <thead><tr><th>Star</th><th>RA</th><th>Dec</th><th>Mag</th></tr></thead>
+          <tbody>{targets.map(s => <tr><th>{s.name}</th><td>{s.ra.toFixed(3)}</td><td>{s.dec.toFixed(3)}</td><td>{s.mag.toFixed(2)}</td></tr>)}</tbody>
+        </table>
+        <p>Anderson &amp; Francis (2012), XHIP, via <a href={catalogueURL}>Olaf Frohn’s D3-Celestial</a>. A rectangular projection of catalogue entries down to magnitude 11. The brightness comparison uses the <a href="https://live.kelvins.esa.int/star-trackers-first-contact/challenge/">logarithmic magnitude scale</a>. <a href={href('/catalogue-license.txt')}>Licence</a></p>
+      </details>
+    </div>
+    <h2>Dust changes colour</h2>
+    <p>Between the stars there is dust. It makes them look fainter, and because it dims blue light more than red, it makes them look redder too. Cool stars are also red. A red star might be a cool one, or a hotter one seen through dust.</p>
+    <p class="key">I measure a star’s colour by subtracting its magnitudes in two filters. An error in either measurement changes the colour.</p>
+    <p>In a crowded, dusty field, both problems arrive together. Comparing one star with another means knowing how much of the difference comes from the stars themselves.</p>
+
+    <h2>Why the u band</h2>
+    <p>Photometry is the measurement of brightness, usually through filters that each let in one range of colour. I work with the u band, around the violet edge of what the eye can see. Dust affects it strongly, and it responds to the temperature of hot stars. That makes it useful for telling the two apart, provided it has been calibrated well.</p>
+
+    <h2>My work</h2>
+    <p>I combine u-band measurements from the Canada–France–Hawaii Telescope with optical data from the Pan-STARRS survey, and I write the software that does it. <a href={href('/work/stars-through-dust/')}>Measuring stars through dust</a> describes the calibration and the pipeline.</p>
+
+    {lists.map(({ heading, items }) => (
+      <>
+        <h2>{heading}</h2>
+        <ul class="plain outputs">
+          {items.map((item) => (
+            <li>
+              {item.url ? <a href={item.url}>{item.title}</a> : item.title}
+              <span class="context">{item.authors && `${item.authors.replace(/\.$/, '')}. `}{item.venue}, {item.year}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    ))}
+  </div>
+</Base>

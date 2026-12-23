@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import { href } from '../lib/url';
+---
+
+<Base title="Page not found" description="This page is outside the field of view." path="/404.html" noindex>
+  <div class="lost columns">
+    <svg class="field-of-view" viewBox="0 0 200 160" aria-hidden="true">
+      <rect x="1" y="21" width="138" height="138" />
+      <path class="ticks" d="M70 58v18M38 90h18" />
+      <circle cx="176" cy="8" r="6" />
+    </svg>
+    <div class="body">
+      <h1>This page is outside the field of view</h1>
+      <p>The address may be mistyped, or the page may have moved.</p>
+      <p><a href={href('/')}>Go to the home page</a></p>
+    </div>
+  </div>
+</Base>

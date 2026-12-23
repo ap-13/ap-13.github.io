@@ -1,0 +1,41 @@
+---
+import { site } from '../config/site';
+import { href } from '../lib/url';
+import ThemeControl from './ThemeControl.astro';
+
+interface Props {
+  hasNotebook: boolean;
+  isHome: boolean;
+}
+
+const { hasNotebook, isHome } = Astro.props;
+
+const items = [
+  { label: 'Work', path: '/work/' },
+  { label: 'Research', path: '/research/' },
+  ...(hasNotebook ? [{ label: 'Notebook', path: '/notebook/' }] : []),
+  { label: 'About', path: '/about/' },
+  ...(!isHome ? [{ label: 'Résumé', path: '/resume/' }] : []),
+].map((item) => {
+  const url = href(item.path);
+  const here = Astro.url.pathname;
+  const current = here === url ? ('page' as const) : here.startsWith(url) ? ('true' as const) : undefined;
+  return { ...item, url, current };
+});
+---
+
+<header class="masthead columns">
+  {isHome ? (
+    <p class="site-name"><a href={href('/')} aria-current="page" aria-label="Atharva Patil, home">AP</a></p>
+  ) : (
+    <p class="site-name"><a href={href('/')}>{site.name}</a></p>
+  )}
+  <nav aria-label="Main">
+    <ul>
+      {items.map(({ label, url, current }) => (
+        <li><a href={url} aria-current={current}>{label}</a></li>
+      ))}
+    </ul>
+  </nav>
+  <ThemeControl />
+</header>

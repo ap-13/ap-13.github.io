@@ -1,0 +1,11 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import { site } from '../config/site';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/portrait/*.{jpg,jpeg,png,webp,avif}');
+const portrait = site.portrait;
+const load = portrait && files[`../assets/portrait/${portrait.file}`];
+if (portrait && !load) throw new Error('Missing portrait ' + portrait.file);
+---
+{portrait && load && <Image class="portrait" src={(await load()).default} alt={portrait.alt} width={128} densities={[1, 1.5]} loading="eager" />}

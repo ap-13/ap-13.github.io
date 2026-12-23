@@ -1,0 +1,64 @@
+---
+// A native select laid over an icon: small on screen, familiar to use, and
+// already accessible. It needs JavaScript, so it is hidden without it.
+---
+
+<div class="theme" data-theme-control>
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+    <g data-icon="system"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" /></g>
+    <g data-icon="light"><circle cx="12" cy="12" r="4" /><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1" /></g>
+    <g data-icon="dark"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z" stroke-linejoin="round" /></g>
+  </svg>
+  <select aria-label="Colour theme" title="Colour theme">
+    <option value="system">System</option>
+    <option value="light">Light</option>
+    <option value="dark">Dark</option>
+  </select>
+</div>
+
+<script>
+  type Theme = 'system' | 'light' | 'dark';
+  const root = document.documentElement;
+  const select = document.querySelector<HTMLSelectElement>('[data-theme-control] select');
+  const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+  const colours = { light: '#faf9f5', dark: '#101720' };
+
+  const parse = (value: string | null): Theme => (value === 'light' || value === 'dark' ? value : 'system');
+
+  function apply(theme: Theme) {
+    if (theme === 'system') delete root.dataset['theme'];
+    else root.dataset['theme'] = theme;
+    for (const meta of metas) {
+      const own = meta.media.includes('dark') ? 'dark' : 'light';
+      meta.content = colours[theme === 'system' ? own : theme];
+    }
+    if (select) select.value = theme;
+  }
+
+  function stored(): Theme {
+    try {
+      return parse(localStorage.getItem('theme'));
+    } catch {
+      return 'system';
+    }
+  }
+
+  apply(stored());
+
+  select?.addEventListener('change', () => {
+    const theme = parse(select.value);
+    apply(theme);
+    try {
+      if (theme === 'system') localStorage.removeItem('theme');
+      else localStorage.setItem('theme', theme);
+    } catch {}
+  });
+
+  // Keep other open tabs, and pages restored from the back button, in step.
+  addEventListener('storage', (event) => {
+    if (event.key === 'theme') apply(stored());
+  });
+  addEventListener('pageshow', (event) => {
+    if (event.persisted) apply(stored());
+  });
+</script>

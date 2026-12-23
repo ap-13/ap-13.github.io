@@ -1,0 +1,25 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ProjectFigure from './ProjectFigure.astro';
+import { href } from '../lib/url';
+interface Props {
+  projects: CollectionEntry<'projects'>[];
+  lead: 'finding' | 'question';
+  heading: 'h2' | 'h3';
+}
+const { projects, lead, heading: Heading } = Astro.props;
+---
+<ul class="projects">
+  {projects.map(({id,data}) =>
+    <li class:list={['project', {columns: lead === 'question'}]}>
+      {lead === 'question' && <p class="field"><span>{data.field}</span><span class="context">{data.context}, {data.period}</span></p>}
+      <div class="body">
+        {lead === 'finding' && <p class="field"><span>{data.field}</span><span class="context">{data.context}, {data.period}</span></p>}
+        <Heading class="title"><a href={href(`/work/${id}/`)}>{data.title} <span aria-hidden="true">↗</span></a></Heading>
+        {lead === 'question' && <p class="question">{data.question}</p>}
+        <p>{lead === 'question' ? data.part : data.finding}</p>
+      </div>
+      {lead === 'finding' && <ProjectFigure kind={data.figure} />}
+    </li>
+  )}
+</ul>

@@ -1,0 +1,293 @@
+---
+import { href } from '../lib/url';
+import { targets } from '../data/sky';
+
+interface Props {
+  linkToResearch?: boolean;
+}
+const { linkToResearch } = Astro.props;
+const reference = targets[0]!; // Alnilam, the initial target.
+---
+<figure class="finder" aria-label="Interactive finding chart of Orion">
+  <div class="plate">
+    <div class="field-map">
+      <img src={href('/orion.svg')} width="1000" height="600" alt="Orion with its three belt stars between Betelgeuse and Bellatrix above, and Saiph and Rigel below." />
+      {targets.map((s, i) => (
+        <button type="button" class="star" aria-label={s.name} aria-pressed={i === 0 ? 'true' : 'false'}
+          style={`left:${s.x/10}%;top:${s.y/6}%`}></button>
+      ))}
+      <span class="sight" aria-hidden="true" style={`left:${targets[0]!.x/10}%;top:${targets[0]!.y/6}%`}>
+        <svg viewBox="0 0 60 60" fill="none" stroke="currentColor">
+          <circle cx="30" cy="30" r="17" stroke-width="1.5"/>
+          <path stroke-width="2" d="M30 0v20m0 20v20M0 30h20m20 0h20"/>
+        </svg>
+      </span>
+    </div>
+    {linkToResearch
+      ? <a class="constellation" href={href('/research/#chart')} aria-label="How to read the Orion chart">Orion <span aria-hidden="true">↗</span></a>
+      : <span class="constellation">Orion</span>}
+    <span class="epoch">J2000</span>
+    <span class="north" aria-hidden="true">N
+      <svg viewBox="0 0 32 28" width="24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M16 2v24H0M12 9l4-7 4 7"/></svg>
+    </span>
+    <span class="scale" aria-hidden="true">4°</span>
+  </div>
+  <figcaption>
+    <div aria-live="polite" aria-atomic="true">
+      {targets.map((s,i) => (
+        <div class="readout" hidden={i !== 0}>
+          <strong>{s.name}</strong>
+          <span>HIP {s.hip}</span>
+          <span>{s.mag.toFixed(2)} mag</span>
+        </div>
+      ))}
+    </div>
+    <div class="step">
+      {['Previous','Next'].map((label,i) =>
+        <button type="button" aria-label={label+' star'} data-change={i ? 1 : -1}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+        </button>
+      )}
+    </div>
+    {!linkToResearch && <div class="comparison" aria-live="polite">
+      {targets.map((star,i) => <p hidden={i !== 0}>
+        {star === reference
+          ? 'Alnilam is the middle star of Orion’s belt.'
+          : `At these catalogue magnitudes, ${star.name} appears ${(10 ** (0.4 * (reference.mag - star.mag))).toFixed(2)} times as bright as Alnilam.`}
+      </p>)}
+    </div>}
+  </figcaption>
+</figure>
+
+<script>
+  for (const chart of document.querySelectorAll<HTMLElement>('.finder')) {
+    const buttons = [...chart.querySelectorAll<HTMLButtonElement>('.star')];
+    const labels = chart.querySelectorAll<HTMLElement>('.readout');
+    const sight = chart.querySelector<HTMLElement>('.sight')!;
+    const notes = chart.querySelectorAll<HTMLElement>('.comparison p');
+    let active = 0;
+    const select = (index: number) => {
+      active = (index + buttons.length) % buttons.length;
+      const star = buttons[active]!;
+      sight.style.left = star.style.left;
+      sight.style.top = star.style.top;
+      buttons.forEach((button, i) => {
+        button.setAttribute('aria-pressed', String(active === i));
+        labels[i]!.hidden = i !== active;
+        const note = notes[i];
+        if (note) note.hidden = i !== active;
+      });
+    };
+    buttons.forEach((star, index) => {
+      star.addEventListener('pointerenter', (event) => {
+        if (event.pointerType === 'mouse' && !chart.matches(':focus-within:has(:focus-visible)'))
+          select(index);
+      });
+      star.addEventListener('focus', () => select(index));
+      star.addEventListener('click', () => select(index));
+      star.addEventListener('keydown', (event) => {
+        if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        select(index + (event.key === 'ArrowRight' ? 1 : -1));
+        buttons[active]!.focus({ preventScroll: true });
+      });
+    });
+    chart.querySelectorAll<HTMLButtonElement>('[data-change]').forEach((button) => {
+      button.addEventListener('click', () => select(active + Number(button.dataset.change)));
+    });
+    chart.classList.add('ready');
+  }
+</script>
+
+<style>
+  .finder {
+    container-type: inline-size;
+    margin: 0;
+    min-width: 0;
+  }
+  /* The wide field keeps a full 24° of declination on phones. The larger
+     plate trims 4° from each side, with the controls in the same coordinates. */
+  .field-map {
+    position: relative;
+    width: 125%;
+    margin-left: -12.5%;
+  }
+  .plate {
+    overflow: hidden;
+    position: relative;
+    background: #0c1f39;
+    color: white;
+  }
+  .plate img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .plate > span {
+    position: absolute;
+    pointer-events: none;
+  }
+  .constellation {
+    position: absolute;
+    text-decoration: none;
+    top: 5%;
+    left: 5%;
+    font: italic clamp(1rem, 2vw, 1.55rem) var(--serif);
+  }
+  a.constellation:hover {
+    text-decoration: underline;
+    color: white;
+  }
+  a.constellation:focus-visible {
+    outline-color: white;
+  }
+  .constellation span {
+    font: 1rem var(--sans);
+    vertical-align: middle;
+  }
+  .epoch,
+  .scale,
+  .north {
+    font: 0.75rem var(--mono);
+    letter-spacing: 0.07em;
+  }
+  .epoch {
+    right: 5%;
+    top: 6%;
+  }
+  .north {
+    left: 8%;
+    bottom: 7.8%;
+    translate: -50%;
+    text-align: center;
+    font-size: 0.68rem;
+  }
+  .north svg {
+    display: block;
+    margin-top: 2px;
+  }
+  .scale {
+    bottom: 7.8%;
+    right: 5%;
+    width: 12.5%;
+    text-align: center;
+  }
+  @container (max-width: 28rem) {
+    .field-map {
+      width: 100%;
+      margin: 0;
+    }
+    .scale {
+      width: 10%;
+    }
+    .north svg {
+      width: 18px;
+    }
+  }
+  .scale::after {
+    content: '';
+    display: block;
+    height: 6px;
+    border: 1px solid;
+    border-top: 0;
+  }
+  .sight,
+  .star {
+    position: absolute;
+    translate: -50% -50%;
+  }
+  .sight {
+    width: clamp(37px, 8%, 60px);
+    aspect-ratio: 1;
+    color: #ffe2a4;
+    filter: drop-shadow(0 1px 1px #071421);
+    transition:
+      top 250ms var(--ease),
+      left 250ms var(--ease);
+  }
+  .sight svg {
+    display: block;
+    width: 100%;
+  }
+  button {
+    background: none;
+    border: 0;
+    color: inherit;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+  }
+  .star,
+  .step {
+    display: none;
+  }
+  .ready .star {
+    display: grid;
+  }
+  .star::after {
+    content: '';
+    width: 25px;
+    height: 25px;
+    border: 1px dashed #d3e4ffbd;
+    border-radius: 50%;
+  }
+  .star[aria-pressed='true']::after {
+    border-color: transparent;
+  }
+  .star:focus-visible {
+    outline-color: white;
+    border-radius: 50%;
+  }
+  figcaption,
+  .readout:not([hidden]),
+  .ready .step {
+    display: flex;
+    align-items: center;
+  }
+  .comparison {
+    flex-basis: 100%;
+    font-size: 1rem;
+    color: var(--muted);
+    margin: 0.4rem 0 1rem;
+  }
+  figcaption {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    min-height: 48px;
+    padding-top: 0.3rem;
+  }
+  .step {
+    margin-right: -10px;
+  }
+  .step button:first-child {
+    rotate: 180deg;
+  }
+  .step button:hover {
+    color: var(--accent);
+  }
+  .readout {
+    gap: clamp(0.65rem, 1.4vw, 1.25rem);
+  }
+  .readout strong {
+    font-size: 1.16rem;
+    font-weight: 550;
+  }
+  .readout span {
+    color: var(--muted);
+    font: 0.78rem var(--mono);
+  }
+  @container (max-width:21rem) {
+    .readout span:first-of-type {
+      display: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .sight,
+    .plate > span {
+      forced-color-adjust: none;
+    }
+  }
+</style>

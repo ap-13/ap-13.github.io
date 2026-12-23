@@ -1,0 +1,105 @@
+# atharvapatil.xyz
+
+Personal website of Atharva Patil. A static [Astro](https://astro.build) site with Markdown content, hand-written CSS and very little JavaScript. It makes no third-party requests.
+
+## Run it
+
+You need Node 22.23.4 or later. `.nvmrc` records the version it was built and tested with, 26.15.1.
+
+```sh
+npm ci
+npm run dev        # http://localhost:4321, reloads as you edit, shows Notebook drafts
+npm run build      # writes the site to dist/
+npm run preview    # serves dist/ at http://localhost:4321
+npm run verify     # type check, build, then check links, metadata, sitemap and drafts
+```
+
+If Node isn't installed on your machine but `.tools/node` exists, put it on the path for the current terminal first:
+
+```sh
+export PATH="$PWD/.tools/node/bin:$PATH"
+```
+
+If a preview server is left running in the background, `npx astro preview stop` ends it.
+
+## Where things live
+
+| To change | Edit |
+| --- | --- |
+| Name, contact links, the Now line, site address, portrait, résumé PDF | `src/config/site.ts` |
+| Projects | `src/content/projects/` |
+| Notebook entries | `src/content/notebook/` |
+| Publications, posters and talks | `src/data/outputs.ts` |
+| Books | `src/data/books.ts` |
+| Research, About and résumé text | `src/pages/` |
+| Colours, type and spacing | the tokens at the top of `src/styles/global.css` |
+
+## Add things
+
+**Notebook entry.** Copy `src/content/notebook/example-entry.md` and rename it. The file name becomes the address. Set `kind` to `Essay`, `Experiment`, `Collection` or `Note`. An entry is a draft until it says exactly `draft: false`. The first published entry adds Notebook to the navigation, along with its index page and RSS feed. Drafts are never loaded by a production build. To read them while you write, run `npm run dev` and open `/notebook/`.
+
+Drafts stay out of the website, but not out of Git. If the repository is public, keep unfinished writing out of your commits.
+
+**Project.** Add a Markdown file to `src/content/projects/`, using an existing one as a guide. `order` sets its position, and `featured: true` puts it on Home. To give one sentence more room, wrap it in `<p class="key">…</p>`. In Markdown, link to other pages with relative paths, such as `../../research/`.
+
+**Headshot.** Put the image in `src/assets/portrait/`, then set `portrait: { file: 'name.jpg', alt: 'A short description' }` in `src/config/site.ts`. It is resized during the build.
+
+**Book.** Add an entry to `src/data/books.ts`. The shelf appears on About.
+
+**Talk, poster or publication.** Add an entry to `src/data/outputs.ts`. Each list appears on Research once it has something in it, and publications also appear on the résumé.
+
+**Résumé PDF.** Remove your phone number, address and anything else private from the document itself, and check its metadata too. Covering text with a black box doesn't remove it. Put the file in `public/`, then set `resumePdf: 'file-name.pdf'`. Everything in `public/` is published, whether or not a page links to it.
+
+## Finding chart and project figures
+
+The chart is a catalogue plot. It illustrates the sky around Orion independently of the doctoral survey. All inputs are local. The site neither downloads them during a build nor contacts an archive at runtime.
+
+- `src/data/orion.json` stores 2,895 rows of `[HIP, RA, Dec, magnitude]`. They come from Anderson & Francis (2012), XHIP, via [D3-Celestial](https://github.com/ofrohn/d3-celestial/tree/7e720a3de062059d4c5400a379146a601d9010e0/data) by Olaf Frohn. The licence ships in [public/catalogue-license.txt](public/catalogue-license.txt). To reproduce the selection, filter `stars.14.json` to J2000 right ascension 64° through 104°, declination −13° through +11° and apparent magnitude ≤ 11. Use each feature’s id, two coordinates and mag. Target names follow `starnames.json`.
+- `src/data/sky.ts` projects the positions. `src/pages/orion.svg.ts` generates the background at build time. `src/components/Finder.astro` keeps the controls registered to it. The wide field fits smaller screens, and larger charts crop 4° from each side. Symbol sizes encode magnitude approximately. Halos, colour and the constellation outline are illustrative.
+- A project’s optional Markdown `figure` field selects artwork on its detail page and its featured homepage row. Omit it for text-only projects. Add new figure types to the schema in `src/content.config.ts` and the renderer in `src/components/ProjectFigure.astro`.
+- `sessions` uses test macro F1 for P05 from the [HuBERT logistic regression notebook](https://github.com/julianrosen/erdos_dl_recanvo_project/blob/6b6842bce7813b8f19308e1a5afef7e6b4f827ee/model_validation/hubert_logistic/hubert_logistic.ipynb). The separate historical accuracy comparison in the article and résumé comes from the original portfolio.
+- `blend` uses two illustrative Gaussians in arbitrary units. `betas` uses all 28 non-empty values from the 2019-10-01 row of the [team XLB file](https://github.com/ap-13/seeking-thunder/blob/7b10fc429c3a03511c193b6ded27a486a16fda8b/data/XLB_betas_per_day.csv), stored in `src/data/xlb.json`. `timeline` follows [Kumar et al., section 5.1](https://arxiv.org/pdf/2206.13535#page=9).
+
+## Build for another address
+
+The defaults are `https://atharvapatil.xyz` and `/`. Two variables override them:
+
+```sh
+SITE_URL=https://ap-13.github.io BASE_PATH=/repository-name npm run build
+SITE_URL=https://ap-13.github.io BASE_PATH=/repository-name npm run check:dist
+```
+
+Run `npm run build` again afterwards to restore the normal build.
+
+## Publish
+
+Nothing is published automatically.
+
+### GitHub Pages with a custom domain
+
+1. Push the repository to GitHub. In **Settings → Pages**, set the source to **GitHub Actions**.
+2. To try it on github.io first, open **Actions → Deploy to GitHub Pages → Run workflow**, and enter `https://ap-13.github.io` and `/repository-name`.
+3. When you're ready to use the domain, enter it under **Settings → Pages → Custom domain** and follow GitHub's current DNS instructions. Verifying the domain in your account settings helps prevent someone else from claiming it.
+4. Run the workflow again with the default values, then turn on **Enforce HTTPS** once the certificate is ready.
+
+With this kind of deployment the domain is stored in the repository settings, so no `CNAME` file is needed.
+
+### An existing HTTPS static server
+
+Run `npm run verify`, then copy the **contents** of `dist/` to the folder your server uses for the site. Set the server to:
+
+- serve `index.html` for folder addresses, such as `/work/`
+- return `404.html` with a 404 status when nothing matches
+- cache `/_astro/` for a long time, since those file names change with their contents, and cache HTML briefly
+
+For example, in nginx:
+
+```nginx
+location / { try_files $uri $uri/ =404; }
+location /_astro/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
+error_page 404 /404.html;
+```
+
+## Credits
+
+Set in [Anek Latin](https://github.com/EkType/Anek) by Ek Type, a foundry in Mumbai, under the SIL Open Font License (`src/assets/fonts/OFL.txt`). The file is a subset: Latin characters only, normal width, weights 400 to 700. The serif stack uses local system fonts. After building, render `design/social-preview.html` at 1200 × 630 from a static server rooted at the repository to regenerate `public/social-preview.png`. The preview references the portrait and the built chart.

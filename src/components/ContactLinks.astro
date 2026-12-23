@@ -1,0 +1,18 @@
+---
+import { site } from '../config/site';
+import { href } from '../lib/url';
+
+interface Props {
+  /** Show the email address in full. */
+  full?: boolean;
+}
+
+const { full = false } = Astro.props;
+---
+
+<ul class="contact-links">
+  <li><a href={`mailto:${site.email}`}>{full ? site.email : 'Email'}</a></li>
+  <li><a href={site.github}>GitHub</a></li>
+  <li><a href={site.linkedin}>LinkedIn</a></li>
+  <li><a href={href('/resume/')}>Résumé</a></li>
+</ul>

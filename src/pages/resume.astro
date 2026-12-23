@@ -1,0 +1,105 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../config/site';
+import { outputs } from '../data/outputs';
+import { href } from '../lib/url';
+
+const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+const publications = outputs.filter(({ type }) => type === 'publication').sort((a, b) => b.year - a.year);
+---
+
+<Base
+  title="Résumé"
+  description="Résumé of Atharva Patil, astrophysics PhD candidate working on large datasets, machine learning and statistics."
+  path="/resume/"
+>
+  <article class="resume">
+    <div class="page-title columns">
+      <div class="body">
+        <h1><span class="screen-only">Résumé</span><span class="print-only">{site.name}</span></h1>
+        <ul class="contact-links">
+          <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+          <li><a href={site.github}>{bare(site.github)}</a></li>
+          <li><a href={site.linkedin}>{bare(site.linkedin)}</a></li>
+          <li class="print-only">{bare(site.origin)}</li>
+        </ul>
+        <p class="actions">
+          <button type="button" data-print>Print or save as PDF</button>
+          {site.resumePdf && <a href={href(`/${site.resumePdf}`)} download>Download PDF</a>}
+        </p>
+      </div>
+    </div>
+
+    <div class="prose columns">
+      <h2>Profile</h2>
+      <p>Astrophysics PhD candidate who builds software for large, imperfect datasets. I work on automated processing, calibration and statistical error modelling, and have applied machine learning and regression to audio and financial data.</p>
+
+      <h2>Research</h2>
+      <section>
+        <h3>Doctoral research in astrophysics <span class="context">Ongoing</span></h3>
+        <p class="context">National Central University, Taiwan</p>
+        <ul>
+          <li>Automated the processing of more than 1 TB of observations, with quality checks and Parquet outputs.</li>
+          <li>Combine CFHT/MegaCam u-band measurements with Pan-STARRS optical data to study crowded, dusty regions of the Milky Way.</li>
+          <li>Apply statistical error modelling and bias correction to stellar brightness measurements.</li>
+        </ul>
+      </section>
+
+      <h2>Projects</h2>
+      <section>
+        <h3><a href={href('/work/nonverbal-vocalisations/')}>Classifying nonverbal vocalisations</a> <span class="context">2024</span></h3>
+        <p class="context">Team project, Erdős Institute</p>
+        <ul>
+          <li>Worked on a deep-learning pipeline for about 7,000 audio clips from the ReCANVo dataset.</li>
+          <li>Compared a mel-spectrogram CNN with HuBERT embeddings. The team reported 51% and 73% test accuracy respectively.</li>
+        </ul>
+      </section>
+      <section>
+        <h3><a href={href('/work/seeking-thunder/')}>Seeking Thunder</a> <span class="context">2024</span></h3>
+        <p class="context">Team project</p>
+        <ul>
+          <li>Estimated ETF betas with exponentially weighted regression and studied unusual stock behaviour during high-volume sell-offs.</li>
+          <li>Found stronger within-ETF correlations but no statistically significant alpha.</li>
+        </ul>
+      </section>
+
+      <h2>Engineering</h2>
+      <section>
+        <h3><a href={href('/work/growth-india/')}>GROWTH-India telescope automation</a> <span class="context">2018</span></h3>
+        <ul>
+          <li>Developed and tested telescope-control drivers in Python and C++.</li>
+          <li>Helped integrate hardware and software for first light.</li>
+        </ul>
+      </section>
+
+      {publications.length > 0 && (
+        <>
+          <h2>Publications</h2>
+          <ul class="plain">
+            {publications.map((item) => (
+              <li>{item.authors && `${item.authors.replace(/\.$/, '')}. `}{item.url ? <a href={item.url}>{item.title}</a> : item.title}. {item.venue}, {item.year}.</li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <h2>Education</h2>
+      <ul class="plain">
+        <li>PhD candidate in astrophysics, National Central University, Taiwan</li>
+        <li>Indian Institute of Science Education and Research (IISER) Pune, India</li>
+      </ul>
+
+      <h2>Skills</h2>
+      <ul class="plain">
+        <li>Python and C++</li>
+        <li>Automated data pipelines, quality checks, Parquet</li>
+        <li>Convolutional networks, audio embeddings, model comparison</li>
+        <li>Weighted regression, error modelling, bias correction</li>
+      </ul>
+    </div>
+  </article>
+</Base>
+
+<script>
+  document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+</script>

@@ -1,0 +1,13 @@
+# Build output and caches
+dist/
+.astro/
+node_modules/
+.tools/
+
+# Local only: never publish
+/private/
+/Atharva-Patil-*.md
+.env
+.env.*
+
+.DS_Store

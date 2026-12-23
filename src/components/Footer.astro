@@ -1,0 +1,40 @@
+---
+import ContactLinks from './ContactLinks.astro';
+
+interface Props {
+  isHome: boolean;
+}
+
+const { isHome } = Astro.props;
+---
+
+<footer class="colophon columns">
+  <p class="clock" data-clock hidden><time></time> in Taiwan</p>
+  {!isHome && <ContactLinks />}
+</footer>
+
+<script>
+  // The time in Taiwan. It isn't a live region, so screen readers can read it
+  // but are never interrupted by it.
+  const clock = document.querySelector<HTMLElement>('[data-clock]');
+  const time = clock?.querySelector('time');
+  const format = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Taipei' });
+  let timer = 0;
+
+  function tick() {
+    if (!clock || !time) return;
+    const text = format.format(new Date());
+    if (time.textContent !== text) {
+      time.textContent = text;
+      time.dateTime = `${text}+08:00`;
+    }
+    clock.hidden = false;
+    clearTimeout(timer);
+    timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
+  }
+
+  tick();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) tick();
+  });
+</script>
