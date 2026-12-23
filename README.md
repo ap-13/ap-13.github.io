@@ -80,6 +80,8 @@ The homepage opens on a colour picture of NGC 2170 and Mon R2. A round lens show
 
 The two versions were built from the same brief by two Claude models, Sonnet (`/afterlight/`) and Opus (`/afterlight/gaia/`). Their data, fonts and code are embedded in each `page.html`. The Demos page shows a short form of these credits, so keep the two in step.
 
+The two `page.html` files in this repository are now the master versions. Their star facts and spectral types have been corrected since they were first made, so make any further change here and don't overwrite them with an older copy.
+
 **First version, `src/demos/afterlight/`.** 73 featured systems.
 
 | What | Source and licence |
