@@ -1,6 +1,6 @@
 // Opens the page from a copy on the device. It handles that one page and nothing else.
 // A new build has a new version below, which replaces the old copy.
-const BUILD = '545c3aca4d30';
+const BUILD = '706bdbeb7866';
 const VERSION = `swiss-knife-${BUILD}`;
 const PAGE = new URL('./', self.location).href;
 
