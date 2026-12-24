@@ -30,6 +30,45 @@ assert.match(entry(board(), 'gavo', { now: soon, zone: 'UTC' }), /Today at 05:19
 const nasty = board((s) => { s['gaia-aip'].query.locations.github.last.detail = '<img src=x onerror=alert(1)>"'; });
 assert.ok(!render(nasty, { now: soon }).includes('<img')); 
 
+// 1. The headline and the alternatives agree: a cross-match is judged by the age of the cross-match
+// test only. At 12:00 UTC the simple queries of 05:19 are out of date and the cross-matches aren't.
+const options = (html, id) => {
+  const at = html.indexOf(`id="${id}"`);
+  const list = html.slice(at, html.indexOf('</article>', at)).split('<ul class="options">').at(-1).split('</ul>')[0];
+  return list.split('<li>').slice(1).map(text).map((t) => t.trim());
+};
+const crossmatchers = ['xmatch', 'tapvizier', 'gaia-esa', 'gaia-aip', 'gaia-ari'];
+const noon = { now: new Date('2026-12-24T12:00:00Z'), zone: 'Asia/Taipei' };
+const night = { now: new Date('2026-12-24T20:00:00Z'), zone: 'Asia/Taipei' };
+assert.equal(answer(board(), noon).sentence, 'Yes, with Gaia DR3, using GAVO or MAST.');
+assert.match(answer(board(), night).sentence, /can’t say/);
+for (const id of crossmatchers) {
+  for (const name of ['GAVO', 'MAST']) {
+    const at = (view) => options(render(board(), view), id).find((o) => o.startsWith(name)) ?? '';
+    assert.match(at(noon), /Cross-match worked at our last check\./, `${id}, ${name} at noon`);
+    assert.doesNotMatch(at(noon), /too old/, `${id}, ${name} at noon`);
+    assert.match(at(night), /Cross-match worked, but that result is too old to rely on\./, `${id}, ${name} at night`);
+  }
+}
+// GAVO's own entry keeps the two ages apart as well.
+assert.match(entry(board(), 'gavo', noon), /Cross-match worked, in 2 seconds\..*The simple query result is too old to rely on\./);
+assert.doesNotMatch(entry(board(), 'gavo', noon), /That’s too old/);
+// Where only a simple query matters, only the simple query counts.
+assert.match(options(render(board(), noon), 'datalab').find((o) => o.startsWith('GAVO')), /A simple query worked, but that result is too old/);
+
+// 2. A test that wasn't run isn't called untried: ESA Gaia's details list four tries from Taiwan.
+for (const view of [{ now: soon }, noon, night]) {
+  assert.match(entry(board(), 'gaia-esa', view), /Cross-match was not tested in the latest run\./);
+  assert.match(entry(board(), 'gaia-esa', view), /none of our 4 cross-matches worked/);
+  assert.doesNotMatch(text(render(board(), view)), /tested yet|haven’t tested/);
+}
+
+// 3. Alternatives that worked come first, even once every result is old.
+for (const view of [{ now: soon }, noon, night]) {
+  const names = options(render(board(), view), 'gaia-esa').map((o) => o.split(' .')[0]);
+  assert.deepEqual(names, ['GAVO', 'MAST', 'TOPCAT or Aladin Desktop, on your own computer', 'Gaia@AIP']);
+}
+
 // What must be on the page.
 const whole = text(render(board(), { now: soon, zone: 'Asia/Taipei' }));
 for (const s of saved.services.filter((x) => !x.mirror_of)) assert.ok(whole.includes(s.name), s.name);
@@ -43,9 +82,11 @@ const outside = text(html.replace(/<details[\s\S]*?<\/details>/g, ''));
 assert.match(text(folded), /One morning’s tests, 24 December From Taiwan, it answered 4 of our 21 requests/);
 assert.doesNotMatch(outside, /of our \d+|none of our/);
 assert.match(outside, /That may be the connection from there/);
-assert.match(entry(board(), 'gaia-aip'), /each returned an error: HTTP 503: no available server ?\. One check each, not confirmed.*worked at our last check: GAVO and MAST ?\./);
-assert.match(outside, /returned an error: ORA-12537: TNS:connection closed/);
-assert.match(text(folded), /The whole reply: Caltech/);
+// Raw error text is in the details only.
+assert.doesNotMatch(outside, /HTTP \d|ORA-|UsageFault/);
+assert.match(outside, /Cross-match and a simple query each returned an error ?\. One check each, not confirmed/);
+assert.match(text(folded), /Cross-match and simple query: HTTP 503: no available server/);
+assert.match(text(folded), /Cross-match: Caltech.*ORA-12537: TNS:connection closed/);
 for (const id of ['gavo', 'mast', 'arxiv', 'sdss', 'gaia-esa', 'gaia-aip', 'irsa']) assert.match(html, new RegExp(`data-key="${id}"><summary>`), `${id} is folded`);
 
 // The built site has no copy of the results, at /astro-status/ or anywhere else.
