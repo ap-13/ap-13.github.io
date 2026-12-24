@@ -114,7 +114,7 @@ The two `page.html` files in this repository are now the master versions. Their 
 
 ## India atlas
 
-The copy in this repository is not the master. The atlas is its own project, `~/Projects/india-atlas`, and is still being added to. To update it, make the change there, run `python3 build.py`, and copy the same files again:
+The copy in this repository is not the master. The atlas is its own project, `~/Projects/india-atlas`. To update it, make the change there, run `python3 build.py`, and copy the same files again:
 
 | From `~/Projects/india-atlas/` | To |
 | --- | --- |
@@ -127,7 +127,7 @@ Empty `public/india-atlas/` first, so that removed pictures don't stay published
 
 | What | Source and licence |
 | --- | --- |
-| 147 pictures | Wikimedia Commons (132) and iNaturalist (15): CC0, public domain, CC BY and CC BY-SA. Each is credited in the atlas under Image credits |
+| 181 pictures | Wikimedia Commons (166) and iNaturalist (15): CC0, public domain, CC BY and CC BY-SA. Each is credited in the atlas under Image credits |
 | Pictures in `still.jpg` | Rhinoceros by Pranav Nath and Himalayan monal by Pratap Gurung, CC BY-SA 4.0. Cannonball flower by Karthik Easvur, CC BY-SA 3.0. All cropped. `preview.jpg` uses the rhinoceros |
 | Map | Adapted from [a Commons map](https://commons.wikimedia.org/wiki/File:States_and_UTs_of_India_(labelled_-_en).svg) by Saravask and KCVelaga, CC BY-SA 4.0 |
 | Records and names | Each cites its source in the atlas |
