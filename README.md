@@ -142,6 +142,19 @@ Empty `public/india-atlas/` first, so that removed pictures don't stay published
 - Nothing links to the page yet. When something does, remove `noindex` in `status.astro`, the filter in `astro.config.ts` and its entry in `unlisted` in `scripts/check-dist.mjs`. `check-status.mjs` also fails on links to it, so remove that line too.
 - `npm run dev` doesn't have the results file, so the page says that it couldn't load them.
 
+## Toolkit
+
+`/toolkit/` is the Astronomer’s Swiss knife, an early version. It reads coordinates, dates and Gaia values and gives every useful equivalent. The copy in this repository is not the master. It is its own project, `~/Projects/astro-toolkit`. To update it, make the change there, run `tests/all.sh`, and copy both files from the same build:
+
+| From `~/Projects/astro-toolkit/dist/site/` | To |
+| --- | --- |
+| `page.html` | `src/demos/toolkit/page.html` |
+| `sw.js` | `public/toolkit/sw.js` |
+
+- `sw.js` keeps a copy of the page on the visitor’s device, so it opens again with no signal. It covers `/toolkit/` only.
+- Nothing links to the page yet, and it has no entry in `src/data/demos.ts`. When something does link to it, change `noindex` to a canonical link in the toolkit’s `src/page.html`, and remove the page from the filter in `astro.config.ts` and from `unlisted` in `scripts/check-dist.mjs`.
+- Its sources and licences are listed at the foot of the page.
+
 ## Build for another address
 
 The defaults are `https://atharvapatil.xyz` and `/`. Two variables override them:

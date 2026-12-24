@@ -66,8 +66,8 @@ for (const file of files.filter((f) => /\.(css|html)$/.test(f))) {
   }
 }
 
-// Pages kept out of search and the sitemap on purpose. Remove status/ when Tools links to it.
-const unlisted = ['404.html', 'status/index.html'];
+// Pages kept out of search and the sitemap on purpose. Remove status/ and toolkit/ when Tools links to them.
+const unlisted = ['404.html', 'status/index.html', 'toolkit/index.html'];
 
 // Page metadata.
 const seen = { title: new Map(), description: new Map() };
