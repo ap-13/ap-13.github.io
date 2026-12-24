@@ -66,6 +66,9 @@ for (const file of files.filter((f) => /\.(css|html)$/.test(f))) {
   }
 }
 
+// Pages kept out of search and the sitemap on purpose. Remove status/ when Tools links to it.
+const unlisted = ['404.html', 'status/index.html'];
+
 // Page metadata.
 const seen = { title: new Map(), description: new Map() };
 for (const [file, text] of html) {
@@ -78,16 +81,19 @@ for (const [file, text] of html) {
     else seen[kind].set(value, page);
   }
   if ((text.match(/<h1\b/g) ?? []).length !== 1) fail(page, 'should have exactly one h1');
-  if (page === '404.html') continue;
+  if (unlisted.includes(page)) {
+    if (!text.includes('<meta name="robots" content="noindex"')) fail(page, 'should be noindex');
+    continue;
+  }
   const expected = new URL(base + page.replace(/index\.html$/, ''), origin).href;
   const canonical = /<link rel="canonical" href="([^"]+)"/.exec(text)?.[1];
   if (canonical !== expected) fail(page, `canonical is ${canonical}, expected ${expected}`);
 }
 
-// The sitemap lists every page once, and nothing else.
+// The sitemap lists every other page once, and nothing else.
 const sitemap = files.filter((f) => /sitemap-\d+\.xml$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('');
 const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
-const expected = pages.map((f) => relative(dist, f)).filter((p) => p !== '404.html').map((p) => new URL(base + p.replace(/index\.html$/, ''), origin).href).sort();
+const expected = pages.map((f) => relative(dist, f)).filter((p) => !unlisted.includes(p)).map((p) => new URL(base + p.replace(/index\.html$/, ''), origin).href).sort();
 if (JSON.stringify(listed) !== JSON.stringify(expected)) fail('sitemap', `lists ${listed.length} pages, expected ${expected.length}`);
 
 // Drafts and private files must leave no trace.

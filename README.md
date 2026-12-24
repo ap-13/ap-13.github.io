@@ -133,6 +133,15 @@ Empty `public/india-atlas/` first, so that removed pictures don't stay published
 | Records and names | Each cites its source in the atlas |
 | Type | Fraunces, DM Sans and Noto, SIL Open Font License 1.1 |
 
+## Status page
+
+`/status/` shows which astronomy services answered when last checked, and what to use instead. The checks are a separate project, [astro-status](https://github.com/ap-13/astro-status), which serves its results on this domain at `/astro-status/status.json`.
+
+- `src/pages/status.astro` is the page and `src/lib/status.ts` turns the results into text. The page loads that one file and nothing else.
+- This site must not ship a copy of the results, or anything at `/astro-status/`. `npm run check:status` makes sure of that. It uses `scripts/status-sample.json`, which is only for the check.
+- Nothing links to the page yet. When something does, remove `noindex` in `status.astro`, the filter in `astro.config.ts` and its entry in `unlisted` in `scripts/check-dist.mjs`. `check-status.mjs` also fails on links to it, so remove that line too.
+- `npm run dev` doesn't have the results file, so the page says that it couldn't load them.
+
 ## Build for another address
 
 The defaults are `https://atharvapatil.xyz` and `/`. Two variables override them:

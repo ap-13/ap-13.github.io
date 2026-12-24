@@ -1,0 +1,270 @@
+---
+import Base from '../layouts/Base.astro';
+import { href } from '../lib/url';
+
+// The results are served by the astro-status repository, at this address on the same domain.
+// This site must not ship a copy of its own: it would go out of date.
+const results = href('/astro-status/status.json');
+---
+
+<Base
+  title="Can I cross-match right now?"
+  description="Which online astronomy services answered a real query when last checked, and what to use instead. An unofficial page by Atharva Patil."
+  path="/status/"
+  noindex
+>
+  <div class="status">
+    <h1>Can I cross-match right now?</h1>
+    <div id="results" data-from={results}>
+      <p class="waiting">Loading the latest saved results.</p>
+      <noscript><p>This page needs JavaScript to show them. They are also <a href="https://github.com/ap-13/astro-status/blob/main/data/status.json">on GitHub</a>.</p></noscript>
+    </div>
+    <section class="need about" id="about">
+      <h2>About this page</h2>
+      <div class="columns"><div class="body">
+        <p>This is an unofficial personal project. None of these services run it or endorse it.</p>
+        <p>Each result says what happened to our checker, at that time, from that place. “Couldn’t be reached” means by our checker only. The service may work for you, and one that worked for us may not.</p>
+        <details>
+          <summary>How the checks work</summary>
+          <p>A check is one tiny query with a known answer. It takes two failures in a row before we call something a problem. “Unclear” means that only GitHub’s computers failed to get through. Many services limit those.</p>
+          <p>Opening this page sends nothing to any of these services. It only loads saved results. Nothing re-reads CDS’s notice either, so follow the link for the latest.</p>
+          <p>Services are in alphabetical order, not ranked. There are no uptime figures, because there isn’t enough history yet.</p>
+        </details>
+        <p>If you run one of these services and want a check changed or stopped, <a href="https://github.com/ap-13/astro-status/issues">open an issue</a>. The <a href="https://github.com/ap-13/astro-status">code, limits and results</a> are public.</p>
+      </div></div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { render, type Board } from '../lib/status';
+
+  const place = document.querySelector<HTMLElement>('#results');
+  let board: Board | undefined;
+
+  function show() {
+    if (!place || !board) return;
+    // Keep whatever the reader has opened or closed.
+    const state = new Map([...place.querySelectorAll<HTMLDetailsElement>('details')].map((d) => [d.dataset['key'], d.open]));
+    place.innerHTML = render(board, { now: new Date() });
+    for (const d of place.querySelectorAll<HTMLDetailsElement>('details')) d.open = state.get(d.dataset['key']) ?? d.open;
+  }
+
+  // The only thing this page loads.
+  async function load() {
+    try {
+      const reply = await fetch(place?.dataset['from'] ?? '', { cache: 'no-cache' });
+      if (!reply.ok) throw new Error(String(reply.status));
+      board = (await reply.json()) as Board;
+      show();
+      if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    } catch {
+      const waiting = place?.querySelector<HTMLElement>('.waiting');
+      if (waiting) waiting.style.minHeight = '0';
+      if (waiting) waiting.innerHTML = 'The saved results couldn’t be loaded, so this page can’t say. Try again in a few minutes, or read them <a href="https://github.com/ap-13/astro-status/blob/main/data/status.json">on GitHub</a>.';
+    }
+  }
+
+  void load();
+  // Results age while the page is open.
+  setInterval(show, 10 * 60_000);
+</script>
+
+<style is:global>
+  .status h1 {
+    font: 600 var(--text-title) / 1.3 var(--sans);
+    letter-spacing: 0;
+  }
+  .status .sentence {
+    margin-top: 0.5rem;
+    max-width: 17em;
+    font: 400 clamp(2.15rem, 9.4vw, 4rem) / 1.1 var(--serif);
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+  .status .answer p + p {
+    margin-top: 0.75rem;
+    max-width: var(--measure);
+  }
+  .status .answer .when {
+    margin-top: 1.25rem;
+    color: var(--ink);
+  }
+  .status .answer p:not(.sentence, .when) {
+    color: var(--muted);
+    line-height: 1.46;
+  }
+  .status .jump {
+    margin-top: 2rem;
+    border-block: 1px solid var(--rule);
+    padding-block: 0.35rem;
+  }
+  .status .jump ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.35rem;
+    list-style: none;
+  }
+  .status .jump a {
+    display: block;
+    padding-block: 0.45rem;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .status .jump a:hover {
+    text-decoration: underline;
+  }
+  .status .key-to-marks {
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+  .status .key-to-marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 1.25rem;
+  }
+  .status .mark {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.35;
+    vertical-align: -0.2em;
+  }
+  .status .mark .solid {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .status .need {
+    padding-top: calc(var(--section) * 0.75);
+    scroll-margin-top: 0;
+  }
+  .status .need > h2 {
+    padding-bottom: 0.75rem;
+    font: 400 clamp(1.9rem, 3.4vw, 2.5rem) / 1.12 var(--serif);
+    letter-spacing: -0.045em;
+  }
+  .status .lede {
+    max-width: var(--measure);
+    padding-bottom: 1.25rem;
+    color: var(--muted);
+    line-height: 1.46;
+  }
+  .status :is(.entry, .against, .big, .about > .columns) {
+    border-top: 1px solid var(--rule);
+    padding-block: 1.1rem 0.9rem;
+    row-gap: 0.4rem;
+  }
+  .status .need > h2 + :is(.entry, .columns) {
+    border-color: var(--ink);
+  }
+  .status h3 {
+    font-size: var(--text-title);
+    line-height: 1.3;
+  }
+  .status .against {
+    padding-block: 0.7rem 0;
+    border-top: 0;
+  }
+  .status .lede + .against {
+    border-top: 1px solid var(--ink);
+  }
+  .status .against + .entry {
+    margin-top: 1.1rem;
+  }
+  .status .against h3,
+  .status h4 {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .status h4 {
+    margin: 1.1rem 0 0.35rem;
+    color: var(--ink);
+  }
+  .status .log {
+    list-style: none;
+  }
+  .status .log li {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    line-height: 1.42;
+  }
+  .status .log li + li {
+    margin-top: 0.4rem;
+  }
+  .status .log .mark {
+    margin-top: 0.14em;
+  }
+  .status .log b {
+    font-weight: 600;
+  }
+  .status q {
+    quotes: '“' '”';
+    overflow-wrap: anywhere;
+  }
+  .status .entry .under {
+    margin-top: 0.4rem;
+    padding-left: 1.75rem;
+    color: var(--muted);
+    font-size: var(--text-small);
+    line-height: 1.45;
+  }
+  .status .entry .instead {
+    color: var(--ink);
+  }
+  .status .waiting {
+    min-height: 60vh;
+    margin-top: 0.75rem;
+    color: var(--muted);
+  }
+  .status details {
+    margin-top: 0.4rem;
+    line-height: 1.5;
+  }
+  .status summary {
+    padding-block: 0.3rem;
+  }
+  .status .options {
+    padding-left: 1.1em;
+  }
+  .status details > summary + :is(h4, p, ul) {
+    margin-top: 0.35rem;
+  }
+  .status .about details p {
+    margin-top: 0.6rem;
+  }
+  .status .options li + li {
+    margin-top: 0.5rem;
+  }
+  .status details .context {
+    color: inherit;
+  }
+  /* Old results fade, and the words beside them say why. */
+  .status .old,
+  .status .old :is(a, b, .context) {
+    color: color-mix(in oklab, var(--muted) 87%, var(--paper));
+    font-weight: 400;
+  }
+  .status .about p + p {
+    margin-top: 0.85rem;
+  }
+  .status .about {
+    padding-bottom: var(--section);
+  }
+  .status .entry:target h3 {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+  @media (min-width: 46rem) {
+    .status .key-to-marks {
+      margin-top: 1.25rem;
+    }
+    .status .need > h2 {
+      padding-bottom: 1.1rem;
+    }
+  }
+</style>

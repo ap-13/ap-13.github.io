@@ -14,7 +14,8 @@ export default defineConfig({
   trailingSlash: 'always',
   build: { format: 'directory' },
   devToolbar: { enabled: false },
-  integrations: [sitemap()],
+  // Nothing links to /status/ yet. When Tools does, remove this filter and `noindex` in status.astro.
+  integrations: [sitemap({ filter: (page) => !page.endsWith('/status/') })],
   fonts: [
     {
       provider: fontProviders.local(),

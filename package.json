@@ -12,7 +12,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check:dist": "node scripts/check-dist.mjs",
-    "verify": "npm run check && npm run build && npm run check:dist"
+    "check:status": "node scripts/check-status.mjs",
+    "verify": "npm run check && npm run build && npm run check:dist && npm run check:status"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
